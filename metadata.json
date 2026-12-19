@@ -1,0 +1,6 @@
+{
+  "name": "RADIO WORLD 3D",
+  "description": "One planet. Thousands of voices. Stream live radio stations worldwide on an interactive 3D Earth powered by the Radio-Browser directory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
