@@ -17,7 +17,11 @@ class FavoritesService {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw) as unknown;
-      return Array.isArray(parsed) ? (parsed as Station[]) : [];
+      if (!Array.isArray(parsed)) return [];
+      return (parsed as Station[]).filter((s) => {
+        const code = (s.countryCode || '').trim().toUpperCase();
+        return code !== 'IL' && !/\bisrael\b/i.test(s.country || '');
+      });
     } catch {
       return [];
     }

@@ -1,13 +1,13 @@
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Html, OrbitControls, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { Globe2 } from 'lucide-react';
 import {
   buildCountryBordersGeometry,
   clusterGeoMarkers,
+  createCityLightsTexture,
   createEarthTextures,
   detectSoftwareWebGl,
   findCountryByAlpha2,
@@ -20,27 +20,36 @@ import {
   type MarkerCluster,
 } from '../../services/globeService.ts';
 import type { GeoStationMarker } from '../../types/radio.ts';
+import { CountryFlag } from '../ui/CountryFlag.tsx';
+import { CountryHoverCard } from '../ui/CountryHoverCard.tsx';
+import WireframeDottedGlobe from '../ui/wireframe-dotted-globe.tsx';
 
-interface EarthGlobeProps {
+export interface EarthGlobeProps {
   markers: GeoStationMarker[];
+  countryCounts?: Record<string, number>;
   selectedCountryCode: string | null;
   activeStationUuid: string | null;
   dayNightMode: 'realtime' | 'studio';
+  viewMode?: 'dotted' | '3d';
   onSelectCountry: (countryCode: string, countryName: string) => void;
   onSelectStation: (marker: GeoStationMarker) => void;
 }
 
-interface GlobeSceneProps extends EarthGlobeProps {
-  isSoftwareGl: boolean;
-  onHoverInfo: (info: string | null) => void;
+interface HoverCountryInfo {
+  alpha2: string;
+  name: string;
 }
 
-// Reusable scratch objects to prevent per-frame GC allocations
+interface GlobeSceneProps extends EarthGlobeProps {
+  isSoftwareGl: boolean;
+  onHoverInfo: (info: HoverCountryInfo | null) => void;
+}
+
 const _dummy = new THREE.Object3D();
 const _pinPos = new THREE.Vector3();
-const _normalColor = new THREE.Color('#2563EB');
-const _activeColor = new THREE.Color('#0F172A');
-const _clusterColor = new THREE.Color('#1D4ED8');
+const _normalColor = new THREE.Color('#38BDF8');
+const _activeColor = new THREE.Color('#FFFFFF');
+const _clusterColor = new THREE.Color('#60A5FA');
 const _origin = new THREE.Vector3(0, 0, 0);
 
 const ATMOSPHERE_VERTEX = /* glsl */ `
@@ -60,28 +69,37 @@ const ATMOSPHERE_FRAGMENT = /* glsl */ `
   void main() {
     vec3 viewDir = normalize(vViewPosition);
     float rim = 1.0 - max(0.0, dot(viewDir, vNormal));
-    float intensity = pow(rim, 3.2) * 0.42;
-    gl_FragColor = vec4(0.38, 0.62, 0.98, intensity);
+    float intensity = pow(rim, 3.0) * 0.72;
+    vec3 glow = mix(vec3(0.22, 0.56, 0.98), vec3(0.55, 0.36, 0.96), clamp(rim * 0.55, 0.0, 1.0));
+    gl_FragColor = vec4(glow, intensity);
   }
 `;
 
-function GlobeEnvironment() {
-  const { gl, scene } = useThree();
+function PulseRing({ lat, lng, color, speed = 0.8 }: { lat: number; lng: number; color: string; speed?: number }) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const pos = useMemo(() => latLngToVector3(lat, lng, 1.015), [lat, lng]);
+  const quat = useMemo(() => {
+    const q = new THREE.Quaternion();
+    q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), pos.clone().normalize());
+    return q;
+  }, [pos]);
 
-  useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = new RoomEnvironment();
-    const envRT = pmrem.fromScene(room, 0.04);
-    scene.environment = envRT.texture;
-    return () => {
-      scene.environment = null;
-      envRT.dispose();
-      room.dispose();
-      pmrem.dispose();
-    };
-  }, [gl, scene]);
+  useFrame(({ clock }) => {
+    const m = meshRef.current;
+    if (!m) return;
+    const t = (clock.getElapsedTime() * speed) % 1;
+    const s = 0.7 + t * 2.8;
+    m.scale.set(s, s, 1);
+    const mat = m.material as THREE.MeshBasicMaterial;
+    mat.opacity = (1 - t) * 0.75;
+  });
 
-  return null;
+  return (
+    <mesh ref={meshRef} position={pos} quaternion={quat}>
+      <ringGeometry args={[0.015, 0.022, 24]} />
+      <meshBasicMaterial color={color} transparent opacity={0.6} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+  );
 }
 
 function GlobeScene({
@@ -96,6 +114,7 @@ function GlobeScene({
 }: GlobeSceneProps) {
   const { camera, gl } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const cloudsRef = useRef<THREE.Mesh | null>(null);
   const pointerDownPos = useRef<{ x: number; y: number } | null>(null);
   const targetCameraVec = useRef<THREE.Vector3 | null>(null);
   const lastMoveCheck = useRef(0);
@@ -108,6 +127,8 @@ function GlobeScene({
     const maxAniso = isSoftwareGl ? 1 : Math.min(gl.capabilities.getMaxAnisotropy(), 8);
     return createEarthTextures(2048, 1024, maxAniso);
   }, [gl, isSoftwareGl]);
+
+  const cityLightsMap = useMemo(() => createCityLightsTexture(markers, 1024, 512), [markers]);
 
   const worldFeatures = useMemo(() => getWorldCountriesGeo(), []);
   const bordersGeometry = useMemo(
@@ -127,7 +148,7 @@ function GlobeScene({
       new THREE.ShaderMaterial({
         vertexShader: ATMOSPHERE_VERTEX,
         fragmentShader: ATMOSPHERE_FRAGMENT,
-        blending: THREE.NormalBlending,
+        blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
         transparent: true,
         depthWrite: false,
@@ -139,6 +160,7 @@ function GlobeScene({
     return () => {
       earthTextures.colorMap.dispose();
       earthTextures.roughnessMap.dispose();
+      earthTextures.cloudMap.dispose();
       bordersGeometry.dispose();
       atmosphereMaterial.dispose();
     };
@@ -146,11 +168,16 @@ function GlobeScene({
 
   useEffect(() => {
     return () => {
+      cityLightsMap.dispose();
+    };
+  }, [cityLightsMap]);
+
+  useEffect(() => {
+    return () => {
       selectedBorderGeometry?.dispose();
     };
   }, [selectedBorderGeometry]);
 
-  // Smooth camera transition to selected country
   useEffect(() => {
     if (!selectedCountryCode) return;
     const feature = findCountryByAlpha2(selectedCountryCode);
@@ -161,7 +188,6 @@ function GlobeScene({
     targetCameraVec.current = latLngToVector3(feature.centroidLat, feature.centroidLng, zoomDist);
   }, [selectedCountryCode]);
 
-  // Cancel scripted camera fly-to when user manually interacts
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
@@ -189,6 +215,13 @@ function GlobeScene({
     return { singles: s, multiClusters: m };
   }, [clusters]);
 
+  const activeMarker = useMemo(() => {
+    if (!activeStationUuid) return null;
+    return markers.find((m) => m.stationuuid === activeStationUuid) ?? null;
+  }, [markers, activeStationUuid]);
+
+  const pulseHubs = useMemo(() => multiClusters.slice(0, 5), [multiClusters]);
+
   const singlesRef = useRef<THREE.InstancedMesh | null>(null);
   const clustersRef = useRef<THREE.InstancedMesh | null>(null);
 
@@ -199,7 +232,7 @@ function GlobeScene({
         latLngToVector3(item.lat, item.lng, 1.014, _pinPos);
         _dummy.position.copy(_pinPos);
         const isCurrent = item.primaryMarker.stationuuid === activeStationUuid;
-        const scale = isCurrent ? 1.85 : 1.0;
+        const scale = isCurrent ? 1.9 : 1.0;
         _dummy.scale.set(scale, scale, scale);
         _dummy.updateMatrix();
         mesh.setMatrixAt(idx, _dummy.matrix);
@@ -216,7 +249,7 @@ function GlobeScene({
       multiClusters.forEach((item, idx) => {
         latLngToVector3(item.lat, item.lng, 1.018, _pinPos);
         _dummy.position.copy(_pinPos);
-        const scale = 1.15 + Math.min(item.count / 120, 1.35);
+        const scale = 1.05 + Math.min(item.count / 120, 1.3);
         _dummy.scale.set(scale, scale, scale);
         _dummy.updateMatrix();
         mesh.setMatrixAt(idx, _dummy.matrix);
@@ -231,6 +264,10 @@ function GlobeScene({
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
+    if (cloudsRef.current) {
+      cloudsRef.current.rotation.y += delta * 0.012;
+    }
+
     const target = targetCameraVec.current;
     if (target) {
       camera.position.x = THREE.MathUtils.damp(camera.position.x, target.x, 4.5, delta);
@@ -282,7 +319,7 @@ function GlobeScene({
     lastMoveCheck.current = now;
     const { lat, lng } = vector3ToLatLng(e.point);
     const country = findCountryByPoint(lat, lng);
-    onHoverInfo(country ? country.name : null);
+    onHoverInfo(country ? { alpha2: country.alpha2, name: country.name } : null);
   };
 
   const handleSingleClick = (e: ThreeEvent<MouseEvent>) => {
@@ -305,24 +342,24 @@ function GlobeScene({
 
   return (
     <>
-      <GlobeEnvironment />
+      {!isSoftwareGl && <Stars radius={12} depth={20} count={900} factor={2.2} saturation={0.3} fade speed={0.25} />}
 
-      {/* Warm/cool balanced studio lighting + UTC day/night solar key */}
+      {/* Midnight cinematic solar lighting */}
       <hemisphereLight
         args={[
-          dayNightMode === 'studio' ? '#FFFFFF' : '#E0ECFF',
-          dayNightMode === 'studio' ? '#DCE6F2' : '#4A6182',
-          dayNightMode === 'studio' ? 1.25 : 0.72,
+          dayNightMode === 'studio' ? '#DBEAFE' : '#93C5FD',
+          '#050814',
+          dayNightMode === 'studio' ? 1.15 : 0.62,
         ]}
       />
       <directionalLight
         position={solarLightPos}
-        intensity={dayNightMode === 'studio' ? 1.1 : 2.1}
-        color={dayNightMode === 'studio' ? '#FFFBF4' : '#FFF7EA'}
+        intensity={dayNightMode === 'studio' ? 1.9 : 2.6}
+        color={dayNightMode === 'studio' ? '#E0F2FE' : '#FFF4E0'}
       />
-      <directionalLight position={[-6, -3.5, -5]} intensity={0.35} color="#BFDBFE" />
+      <directionalLight position={[-6, -3.5, -5]} intensity={0.48} color="#8B5CF6" />
 
-      {/* Earth Sphere */}
+      {/* Realistic Midnight Earth Sphere with City Lights */}
       <mesh
         onPointerDown={handleSpherePointerDown}
         onClick={handleSphereClick}
@@ -333,30 +370,52 @@ function GlobeScene({
         <meshStandardMaterial
           map={earthTextures.colorMap}
           roughnessMap={earthTextures.roughnessMap}
+          emissiveMap={cityLightsMap}
+          emissive="#FBBF24"
+          emissiveIntensity={dayNightMode === 'realtime' ? 1.65 : 0.95}
           roughness={1}
-          metalness={0.04}
-          envMapIntensity={0.45}
+          metalness={0.1}
         />
       </mesh>
 
-      {/* Atmospheric Fresnel Halo */}
-      <mesh scale={[1.075, 1.075, 1.075]} material={atmosphereMaterial}>
+      {/* Translucent gently rotating clouds */}
+      <mesh ref={cloudsRef}>
+        <sphereGeometry args={[1.008, 48, 48]} />
+        <meshStandardMaterial
+          map={earthTextures.cloudMap}
+          transparent
+          opacity={0.7}
+          depthWrite={false}
+          roughness={0.95}
+        />
+      </mesh>
+
+      {/* Atmospheric Fresnel blue/violet halo */}
+      <mesh scale={[1.11, 1.11, 1.11]} material={atmosphereMaterial}>
         <sphereGeometry args={[1, 48, 48]} />
       </mesh>
 
-      {/* Global Country Boundaries */}
+      {/* Thin glowing country borders */}
       <lineSegments geometry={bordersGeometry}>
-        <lineBasicMaterial color="#94A3B8" transparent opacity={0.55} />
+        <lineBasicMaterial color="#38BDF8" transparent opacity={0.35} />
       </lineSegments>
 
-      {/* Highlighted Selected Country Border */}
+      {/* Highlighted selected country border */}
       {selectedBorderGeometry && (
         <lineSegments geometry={selectedBorderGeometry}>
-          <lineBasicMaterial color="#2563EB" />
+          <lineBasicMaterial color="#67E8F9" />
         </lineSegments>
       )}
 
-      {/* Individual Geocoded Station Markers */}
+      {/* Animated radio signal rings */}
+      {pulseHubs.map((hub) => (
+        <PulseRing key={hub.id} lat={hub.lat} lng={hub.lng} color="#38BDF8" speed={0.45} />
+      ))}
+      {activeMarker && (
+        <PulseRing lat={activeMarker.geoLat} lng={activeMarker.geoLong} color="#22D3EE" speed={0.9} />
+      )}
+
+      {/* Individual Station Markers */}
       <instancedMesh
         ref={singlesRef}
         args={[undefined, undefined, Math.max(singles.length, 1)]}
@@ -374,7 +433,7 @@ function GlobeScene({
           setHoveredCluster(null);
         }}
       >
-        <sphereGeometry args={[0.013, 12, 12]} />
+        <sphereGeometry args={[0.011, 12, 12]} />
         <meshBasicMaterial />
       </instancedMesh>
 
@@ -396,8 +455,8 @@ function GlobeScene({
           setHoveredCluster(null);
         }}
       >
-        <sphereGeometry args={[0.02, 14, 14]} />
-        <meshBasicMaterial color="#1D4ED8" transparent opacity={0.9} />
+        <sphereGeometry args={[0.018, 14, 14]} />
+        <meshBasicMaterial color="#60A5FA" transparent opacity={0.92} />
       </instancedMesh>
 
       {/* Floating Tooltip for Hovered Pin or Cluster */}
@@ -407,15 +466,20 @@ function GlobeScene({
           center
           style={{ pointerEvents: 'none' }}
         >
-          <div className="whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-lg">
+          <div className="flex items-center gap-2 whitespace-nowrap rounded-xl border border-blue-400/25 bg-[#091124]/95 px-3 py-1.5 text-xs shadow-xl">
+            <CountryFlag
+              code={hoveredCluster.primaryMarker.countryCode}
+              label={hoveredCluster.primaryMarker.country}
+              size="xs"
+            />
             {hoveredCluster.isCluster ? (
-              <span className="font-semibold text-blue-600 tabular-nums">
+              <span className="font-semibold text-cyan-300 tabular-nums">
                 {hoveredCluster.count} stations · Click to zoom
               </span>
             ) : (
               <div>
-                <p className="font-semibold text-slate-900">{hoveredCluster.primaryMarker.name}</p>
-                <p className="text-[11px] text-slate-500">
+                <p className="font-semibold text-white">{hoveredCluster.primaryMarker.name}</p>
+                <p className="text-[11px] text-slate-400">
                   {hoveredCluster.primaryMarker.country} · Click to play
                 </p>
               </div>
@@ -451,13 +515,13 @@ class GlobeErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-full w-full flex-col items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 p-8 text-center">
-          <Globe2 className="h-8 w-8 text-slate-400" />
-          <p className="mt-3 text-sm font-semibold text-slate-900">
+        <div className="flex h-full w-full flex-col items-center justify-center rounded-3xl border border-slate-400/15 bg-[#070d1e] p-8 text-center">
+          <Globe2 className="h-8 w-8 text-blue-400" />
+          <p className="mt-3 text-sm font-semibold text-white">
             Interactive 3D view unavailable on this device
           </p>
-          <p className="mt-1 max-w-sm text-xs text-slate-500">
-            You can continue discovering and streaming every station using the country search panel beside this view.
+          <p className="mt-1 max-w-sm text-xs text-slate-400">
+            You can continue discovering and streaming every station using the country panel beside this view.
           </p>
         </div>
       );
@@ -466,20 +530,36 @@ class GlobeErrorBoundary extends Component<
   }
 }
 
-export default function EarthGlobe(props: EarthGlobeProps) {
-  const [hoverCountry, setHoverCountry] = useState<string | null>(null);
+export default function EarthGlobe({ viewMode = 'dotted', ...props }: EarthGlobeProps) {
+  const [hoverCountry, setHoverCountry] = useState<HoverCountryInfo | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const isSoftwareGl = useMemo(() => detectSoftwareWebGl(), []);
 
+  if (viewMode === 'dotted') {
+    return (
+      <GlobeErrorBoundary>
+        <WireframeDottedGlobe
+          markers={props.markers}
+          countryCounts={props.countryCounts}
+          selectedCountryCode={props.selectedCountryCode}
+          activeStationUuid={props.activeStationUuid}
+          dayNightMode={props.dayNightMode}
+          onSelectCountry={props.onSelectCountry}
+          onSelectStation={props.onSelectStation}
+        />
+      </GlobeErrorBoundary>
+    );
+  }
+
   if (contextLost) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 p-8 text-center">
-        <Globe2 className="h-8 w-8 text-slate-400" />
-        <p className="mt-3 text-sm font-semibold text-slate-900">3D graphics context paused</p>
+      <div className="flex h-full w-full flex-col items-center justify-center rounded-3xl border border-slate-400/15 bg-[#070d1e] p-8 text-center">
+        <Globe2 className="h-8 w-8 text-blue-400" />
+        <p className="mt-3 text-sm font-semibold text-white">3D graphics context paused</p>
         <button
           type="button"
           onClick={() => setContextLost(false)}
-          className="mt-4 rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+          className="mt-4 rounded-full bg-blue-500 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-400"
         >
           Reload globe
         </button>
@@ -489,15 +569,15 @@ export default function EarthGlobe(props: EarthGlobeProps) {
 
   return (
     <GlobeErrorBoundary>
-      <div className="relative h-full w-full overflow-hidden rounded-3xl border border-slate-200 bg-slate-50">
+      <div className="relative h-full w-full overflow-hidden rounded-3xl border border-slate-400/14 bg-[#050918]">
         <Canvas
-          camera={{ position: [0.25, 0.78, 2.52], fov: 42, near: 0.1, far: 30 }}
+          camera={{ position: [0.25, 0.78, 2.52], fov: 42, near: 0.1, far: 45 }}
           dpr={isSoftwareGl ? 1 : [1, 2]}
           gl={{
             antialias: !isSoftwareGl,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.05,
+            toneMappingExposure: 1.08,
           }}
           onCreated={({ gl }) => {
             const canvas = gl.domElement;
@@ -512,22 +592,23 @@ export default function EarthGlobe(props: EarthGlobeProps) {
             canvas.addEventListener('webglcontextrestored', handleRestored, false);
           }}
         >
-          <color attach="background" args={['#F4F7FB']} />
+          <color attach="background" args={['#050918']} />
           <GlobeScene {...props} isSoftwareGl={isSoftwareGl} onHoverInfo={setHoverCountry} />
         </Canvas>
 
-        {/* Minimal solid overlay label (no backdrop-blur over WebGL) */}
+        {/* Quiet hint or rich CountryHoverCard (solid dark translucent, no backdrop-blur over WebGL) */}
         <div className="pointer-events-none absolute left-4 top-4">
-          <div className="rounded-lg border border-slate-200/90 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
-            {hoverCountry ? (
-              <span>
-                <span className="text-slate-400">Hovering </span>
-                <strong className="font-semibold text-slate-900">{hoverCountry}</strong>
-              </span>
-            ) : (
+          {hoverCountry && hoverCountry.alpha2 ? (
+            <CountryHoverCard
+              code={hoverCountry.alpha2}
+              name={hoverCountry.name}
+              stationCount={props.countryCounts?.[hoverCountry.alpha2.toUpperCase()]}
+            />
+          ) : (
+            <div className="inline-flex items-center gap-2 rounded-lg border border-slate-400/15 bg-[#091124]/92 px-3 py-1.5 text-xs font-medium text-slate-300 shadow-sm">
               <span>Drag to rotate · Scroll to zoom · Select a country or station pin</span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </GlobeErrorBoundary>

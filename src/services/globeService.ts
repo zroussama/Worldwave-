@@ -10,6 +10,7 @@ import type {
 } from 'geojson';
 import worldAtlas from 'world-atlas/countries-110m.json';
 import { NUMERIC_TO_ALPHA2 } from '../data/countryIsoMap.ts';
+import { isExcludedCountry } from '../data/continents.ts';
 import type { GeoStationMarker } from '../types/radio.ts';
 
 export interface CountryGeoFeature {
@@ -56,14 +57,19 @@ export function vector3ToLatLng(vec: THREE.Vector3): { lat: number; lng: number 
   return { lat, lng };
 }
 
-export function getSolarDirection(date = new Date()): THREE.Vector3 {
+export function getSubsolarLatLng(date = new Date()): { lat: number; lng: number } {
   const utcHours = date.getUTCHours() + date.getUTCMinutes() / 60;
   const startOfYear = Date.UTC(date.getUTCFullYear(), 0, 0);
   const dayOfYear = Math.floor((date.getTime() - startOfYear) / 86_400_000);
 
   const declinationDeg = -23.44 * Math.cos((360 / 365) * (dayOfYear + 10) * DEG_TO_RAD);
   const subsolarLng = (12 - utcHours) * 15;
-  return latLngToVector3(declinationDeg, subsolarLng, 1).normalize();
+  return { lat: declinationDeg, lng: subsolarLng };
+}
+
+export function getSolarDirection(date = new Date()): THREE.Vector3 {
+  const { lat, lng } = getSubsolarLatLng(date);
+  return latLngToVector3(lat, lng, 1).normalize();
 }
 
 function pointInRing(lng: number, lat: number, ring: number[][]): boolean {
@@ -162,6 +168,9 @@ export function getWorldCountriesGeo(): CountryGeoFeature[] {
     const rawId = String(f.id ?? '').padStart(3, '0');
     const alpha2 = NUMERIC_TO_ALPHA2[rawId] ?? '';
     const name = String(f.properties?.name ?? alpha2 ?? 'Unknown');
+    if (rawId === '376' || isExcludedCountry(alpha2, name)) {
+      continue;
+    }
     const stats = computeGeometryStats(f.geometry);
 
     result.push({
@@ -214,17 +223,23 @@ function drawPolygonRing(ctx: CanvasRenderingContext2D, ring: number[][], width:
 }
 
 /**
- * Generates aligned equirectangular albedo + roughness maps directly from world-atlas GeoJSON
- * so oceans exhibit subtle specular sheen while continents read as crisp matte porcelain white.
+ * Generates aligned equirectangular midnight Earth maps directly from world-atlas GeoJSON:
+ * - Deep sapphire ocean bathymetry + recognizable midnight continents
+ * - Roughness map (glossy oceans, matte landmasses)
+ * - Soft translucent cloud swirl texture
  */
 export function createEarthTextures(
   width = 2048,
   height = 1024,
   maxAnisotropy = 4,
-): { colorMap: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture } {
+): {
+  colorMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  cloudMap: THREE.CanvasTexture;
+} {
   const countries = getWorldCountriesGeo();
 
-  // 1. Albedo / Color Map
+  // 1. Midnight Albedo / Color Map
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = width;
   colorCanvas.height = height;
@@ -232,16 +247,24 @@ export function createEarthTextures(
 
   if (ctx) {
     const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
-    oceanGrad.addColorStop(0, '#D4E4F7');
-    oceanGrad.addColorStop(0.28, '#E1ECF8');
-    oceanGrad.addColorStop(0.5, '#E7F0FA');
-    oceanGrad.addColorStop(0.72, '#E1ECF8');
-    oceanGrad.addColorStop(1, '#D4E4F7');
+    oceanGrad.addColorStop(0, '#07142b');
+    oceanGrad.addColorStop(0.25, '#091a38');
+    oceanGrad.addColorStop(0.5, '#0b2144');
+    oceanGrad.addColorStop(0.75, '#091a38');
+    oceanGrad.addColorStop(1, '#07142b');
     ctx.fillStyle = oceanGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle latitude/longitude graticule
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.12)';
+    // Subtle oceanic glow bands along equator & mid-latitudes
+    const eqGlow = ctx.createRadialGradient(width * 0.5, height * 0.5, 20, width * 0.5, height * 0.5, width * 0.55);
+    eqGlow.addColorStop(0, 'rgba(34, 211, 238, 0.08)');
+    eqGlow.addColorStop(0.5, 'rgba(59, 130, 246, 0.04)');
+    eqGlow.addColorStop(1, 'rgba(5, 8, 20, 0)');
+    ctx.fillStyle = eqGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    // Faint latitude/longitude graticule
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
     ctx.lineWidth = 1;
     for (let lng = -150; lng <= 150; lng += 30) {
       const x = ((lng + 180) / 360) * width;
@@ -258,10 +281,13 @@ export function createEarthTextures(
       ctx.stroke();
     }
 
-    // Crisp continents with subtle cool rim shadow
-    ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = '#C2D1E5';
-    ctx.lineWidth = 1.25;
+    // Coastal shelf glow + recognizable land fill
+    ctx.save();
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.35)';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#132746';
+    ctx.strokeStyle = 'rgba(96, 165, 250, 0.45)';
+    ctx.lineWidth = 1.2;
 
     for (const country of countries) {
       const polygons =
@@ -277,9 +303,27 @@ export function createEarthTextures(
         ctx.stroke();
       }
     }
+    ctx.restore();
+
+    // Subtle interior topographic elevation tint
+    for (const country of countries) {
+      const polygons =
+        country.geometry.type === 'Polygon'
+          ? [country.geometry.coordinates]
+          : country.geometry.coordinates;
+      const latFactor = Math.abs(country.centroidLat) / 90;
+      const shade = latFactor > 0.65 ? '#1e3554' : latFactor < 0.25 ? '#162f4b' : '#152946';
+      ctx.fillStyle = shade;
+      for (const poly of polygons) {
+        ctx.beginPath();
+        drawPolygonRing(ctx, poly[0], width, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
   }
 
-  // 2. Roughness Map (linear space: oceans ~0.42 glossy, land ~0.9 matte)
+  // 2. Roughness Map (linear space: oceans ~0.34 glossy, land ~0.86 matte)
   const roughCanvas = document.createElement('canvas');
   roughCanvas.width = Math.floor(width / 2);
   roughCanvas.height = Math.floor(height / 2);
@@ -287,9 +331,9 @@ export function createEarthTextures(
   if (rCtx) {
     const rw = roughCanvas.width;
     const rh = roughCanvas.height;
-    rCtx.fillStyle = 'rgb(108, 108, 108)'; // ~0.42 ocean roughness
+    rCtx.fillStyle = 'rgb(88, 88, 88)';
     rCtx.fillRect(0, 0, rw, rh);
-    rCtx.fillStyle = 'rgb(232, 232, 232)'; // ~0.91 land matte roughness
+    rCtx.fillStyle = 'rgb(220, 220, 220)';
 
     for (const country of countries) {
       const polygons =
@@ -306,6 +350,42 @@ export function createEarthTextures(
     }
   }
 
+  // 3. Soft procedural cloud wisps (deterministic pseudo-random swirls)
+  const cloudCanvas = document.createElement('canvas');
+  cloudCanvas.width = 1024;
+  cloudCanvas.height = 512;
+  const cCtx = cloudCanvas.getContext('2d');
+  if (cCtx) {
+    cCtx.clearRect(0, 0, 1024, 512);
+    let seed = 4219;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 160; i++) {
+      const x = rand() * 1024;
+      const y = 36 + rand() * 440;
+      const rx = 26 + rand() * 88;
+      const ry = 6 + rand() * 20;
+      const alpha = 0.025 + rand() * 0.055;
+      const grad = cCtx.createRadialGradient(x, y, 2, x, y, rx);
+      grad.addColorStop(0, `rgba(219, 234, 254, ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(191, 219, 254, ${(alpha * 0.5).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(191, 219, 254, 0)');
+
+      cCtx.save();
+      cCtx.translate(x, y);
+      cCtx.scale(1, ry / rx);
+      cCtx.rotate((rand() - 0.5) * 0.35);
+      cCtx.beginPath();
+      cCtx.arc(0, 0, rx, 0, Math.PI * 2);
+      cCtx.fillStyle = grad;
+      cCtx.fill();
+      cCtx.restore();
+    }
+  }
+
   const colorMap = new THREE.CanvasTexture(colorCanvas);
   colorMap.colorSpace = THREE.SRGBColorSpace;
   colorMap.anisotropy = maxAnisotropy;
@@ -315,7 +395,55 @@ export function createEarthTextures(
   roughnessMap.colorSpace = THREE.NoColorSpace;
   roughnessMap.needsUpdate = true;
 
-  return { colorMap, roughnessMap };
+  const cloudMap = new THREE.CanvasTexture(cloudCanvas);
+  cloudMap.colorSpace = THREE.SRGBColorSpace;
+  cloudMap.needsUpdate = true;
+
+  return { colorMap, roughnessMap, cloudMap };
+}
+
+/**
+ * Generates an illuminated city-lights emissive map derived directly from real geocoded
+ * Radio-Browser station coordinates so lights reflect genuine global broadcast hubs.
+ */
+export function createCityLightsTexture(
+  markers: GeoStationMarker[],
+  width = 1024,
+  height = 512,
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = 0; i < markers.length; i++) {
+      const m = markers[i];
+      if (isExcludedCountry(m.countryCode, m.country)) continue;
+      const x = ((m.geoLong + 180) / 360) * width;
+      const y = ((90 - m.geoLat) / 180) * height;
+      const r = 3.2;
+
+      const grad = ctx.createRadialGradient(x, y, 0.2, x, y, r);
+      grad.addColorStop(0, 'rgba(255, 224, 150, 0.38)');
+      grad.addColorStop(0.35, 'rgba(251, 191, 36, 0.14)');
+      grad.addColorStop(0.7, 'rgba(56, 189, 248, 0.05)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 export function buildCountryBordersGeometry(
@@ -427,3 +555,65 @@ export function detectSoftwareWebGl(): boolean {
     return true;
   }
 }
+
+export interface LandDotPoint {
+  lat: number;
+  lng: number;
+  alpha2: string;
+}
+
+const landDotsCache = new Map<number, LandDotPoint[]>();
+
+/**
+ * Generates evenly distributed geographic dots inside every real world-atlas country polygon
+ * using spherical longitude spacing compensation so polar regions do not clump.
+ */
+export function generateLandDotPoints(latStepDeg = 2.0): LandDotPoint[] {
+  const cached = landDotsCache.get(latStepDeg);
+  if (cached) return cached;
+
+  const countries = getWorldCountriesGeo();
+  const dots: LandDotPoint[] = [];
+
+  for (let lat = -84; lat <= 84; lat += latStepDeg) {
+    const cosLat = Math.max(0.22, Math.cos(lat * DEG_TO_RAD));
+    const lngStep = latStepDeg / cosLat;
+
+    // Pre-filter countries whose bbox spans this latitude band
+    const bandCountries = countries.filter(
+      (c) => lat >= c.bbox[1] && lat <= c.bbox[3],
+    );
+    if (bandCountries.length === 0) continue;
+
+    for (let lng = -180; lng < 180; lng += lngStep) {
+      for (let i = 0; i < bandCountries.length; i++) {
+        const country = bandCountries[i];
+        if (lng < country.bbox[0] || lng > country.bbox[2]) continue;
+        if (pointInGeometry(lng, lat, country.geometry)) {
+          dots.push({ lat, lng, alpha2: country.alpha2 });
+          break;
+        }
+      }
+    }
+  }
+
+  landDotsCache.set(latStepDeg, dots);
+  return dots;
+}
+
+export function getCountryGeoFeatureCollection(): FeatureCollection<Polygon | MultiPolygon> {
+  const countries = getWorldCountriesGeo();
+  return {
+    type: 'FeatureCollection',
+    features: countries.map((c) => ({
+      type: 'Feature',
+      id: c.id,
+      properties: {
+        name: c.name,
+        alpha2: c.alpha2,
+      },
+      geometry: c.geometry,
+    })),
+  };
+}
+

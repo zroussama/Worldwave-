@@ -18,7 +18,11 @@ class HistoryService {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw) as unknown;
-      return Array.isArray(parsed) ? (parsed as HistoryEntry[]) : [];
+      if (!Array.isArray(parsed)) return [];
+      return (parsed as HistoryEntry[]).filter((e) => {
+        const code = (e.station?.countryCode || '').trim().toUpperCase();
+        return code !== 'IL' && !/\bisrael\b/i.test(e.station?.country || '');
+      });
     } catch {
       return [];
     }

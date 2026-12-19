@@ -18,6 +18,13 @@ interface DiscoveredMirror {
 
 const SERVER_CACHE_KEY = 'rb:mirrors';
 
+function isExcludedCountry(code?: string | null, name?: string | null): boolean {
+  const normalizedCode = (code || '').trim().toUpperCase();
+  if (normalizedCode === 'IL') return true;
+  if (name && /\bisrael\b/i.test(name)) return true;
+  return false;
+}
+
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -236,11 +243,12 @@ export class RadioBrowserService {
       const byCode = new Map<string, CountrySummary>();
       for (const item of raw) {
         const code = (item.iso_3166_1 || '').trim().toUpperCase();
-        if (!code || item.stationcount <= 0) continue;
+        const name = (item.name || code).trim();
+        if (!code || item.stationcount <= 0 || isExcludedCountry(code, name)) continue;
         const existing = byCode.get(code);
         if (!existing || item.stationcount > existing.stationCount) {
           byCode.set(code, {
-            name: (item.name || code).trim(),
+            name,
             iso3166_1: code,
             stationCount: Number(item.stationcount),
           });
@@ -290,9 +298,12 @@ export class RadioBrowserService {
       serverConfig.cacheTtl.trendingMs,
       async () => {
         const raw = await this.requestJson<RadioBrowserStationRaw[]>(
-          `/json/stations/search?order=clickcount&reverse=true&hidebroken=true&limit=${limit}`,
+          `/json/stations/search?order=clickcount&reverse=true&hidebroken=true&limit=${limit + 10}`,
         );
-        return raw.map(normalizeStation).filter((s) => Boolean(s.urlResolved));
+        return raw
+          .map(normalizeStation)
+          .filter((s) => Boolean(s.urlResolved) && !isExcludedCountry(s.countryCode, s.country))
+          .slice(0, limit);
       },
     );
   }
@@ -306,6 +317,10 @@ export class RadioBrowserService {
     const query = new URLSearchParams();
     const limit = Math.min(Math.max(params.limit ?? 30, 1), 100);
     const offset = Math.max(params.offset ?? 0, 0);
+
+    if (isExcludedCountry(params.countrycode, params.country)) {
+      return { stations: [], offset, limit, hasMore: false };
+    }
 
     if (params.name) query.set('name', params.name);
     if (params.country) query.set('country', params.country);
@@ -328,7 +343,9 @@ export class RadioBrowserService {
       const hasMore = raw.length > limit;
       const sliced = hasMore ? raw.slice(0, limit) : raw;
       return {
-        stations: sliced.map(normalizeStation).filter((s) => Boolean(s.urlResolved)),
+        stations: sliced
+          .map(normalizeStation)
+          .filter((s) => Boolean(s.urlResolved) && !isExcludedCountry(s.countryCode, s.country)),
         offset,
         limit,
         hasMore,
@@ -346,7 +363,9 @@ export class RadioBrowserService {
       for (const s of raw) {
         if (!isValidCoordinate(s.geo_lat, s.geo_long)) continue;
         const normalized = normalizeStation(s);
-        if (!normalized.urlResolved) continue;
+        if (!normalized.urlResolved || isExcludedCountry(normalized.countryCode, normalized.country)) {
+          continue;
+        }
         markers.push({
           stationuuid: normalized.stationuuid,
           name: normalized.name,
@@ -375,7 +394,9 @@ export class RadioBrowserService {
         `/json/stations/byuuid/${encodeURIComponent(uuid)}`,
       );
       if (!raw || raw.length === 0) return null;
-      return normalizeStation(raw[0]);
+      const normalized = normalizeStation(raw[0]);
+      if (isExcludedCountry(normalized.countryCode, normalized.country)) return null;
+      return normalized;
     });
   }
 

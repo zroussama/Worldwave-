@@ -4,9 +4,9 @@ import { PersistentPlayer } from '../player/PersistentPlayer.tsx';
 
 export function AppShell() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="min-h-screen bg-transparent text-slate-100">
       <Navbar />
-      <main className="pb-24">
+      <main className="pb-28">
         <Outlet />
       </main>
       <PersistentPlayer />

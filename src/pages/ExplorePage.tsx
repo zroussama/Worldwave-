@@ -4,8 +4,9 @@ import { radioBrowserService } from '../services/radioBrowserService.ts';
 import { audioPlayerService, markerToStation } from '../services/audioPlayerService.ts';
 import { useAudioPlayer } from '../hooks/useAudioPlayer.ts';
 import { useFavorites } from '../hooks/useFavorites.ts';
+import { getCountryRegion, isExcludedCountry } from '../data/continents.ts';
 import { StationListItem } from '../components/stations/StationListItem.tsx';
-import { countryCodeToFlag } from '../data/countryIsoMap.ts';
+import { CountryFlag } from '../components/ui/CountryFlag.tsx';
 import type { CountrySummary, GeoStationMarker, Station } from '../types/radio.ts';
 
 const EarthGlobe = lazy(() => import('../components/globe/EarthGlobe.tsx'));
@@ -24,6 +25,7 @@ export function ExplorePage() {
   const [loadingCountryStations, setLoadingCountryStations] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dayNightMode, setDayNightMode] = useState<'realtime' | 'studio'>('realtime');
+  const [globeViewMode, setGlobeViewMode] = useState<'dotted' | '3d'>('3d');
   const [coordFilter, setCoordFilter] = useState<'all' | 'geocoded'>('all');
 
   const player = useAudioPlayer();
@@ -34,8 +36,8 @@ export function ExplorePage() {
     Promise.all([radioBrowserService.getGeoMarkers(3500), radioBrowserService.getCountries()])
       .then(([geoRes, countriesRes]) => {
         if (cancelled) return;
-        setMarkers(geoRes);
-        setCountries(countriesRes);
+        setMarkers(geoRes.filter((m) => !isExcludedCountry(m.countryCode, m.country)));
+        setCountries(countriesRes.filter((c) => !isExcludedCountry(c.iso3166_1, c.name)));
         setError(null);
       })
       .catch((err) => {
@@ -50,8 +52,17 @@ export function ExplorePage() {
     };
   }, []);
 
+  const countryCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const c of countries) {
+      map[c.iso3166_1.toUpperCase()] = c.stationCount;
+    }
+    return map;
+  }, [countries]);
+
   const handleSelectCountry = (code: string, name?: string) => {
     const upper = code.toUpperCase();
+    if (isExcludedCountry(upper, name)) return;
     const matched = countries.find((c) => c.iso3166_1 === upper);
     setSelectedCountryCode(upper);
     setSelectedCountryName(name || matched?.name || upper);
@@ -115,10 +126,10 @@ export function ExplorePage() {
 
   const filteredCountries = useMemo(() => {
     const q = countrySearch.trim().toLowerCase();
-    if (!q) return countries.slice(0, 14);
+    if (!q) return countries.slice(0, 18);
     return countries
       .filter((c) => c.name.toLowerCase().includes(q) || c.iso3166_1.toLowerCase() === q)
-      .slice(0, 14);
+      .slice(0, 18);
   }, [countries, countrySearch]);
 
   const displayedStations = useMemo(() => {
@@ -144,126 +155,169 @@ export function ExplorePage() {
     void audioPlayerService.playStation(station, displayedStations);
   };
 
+  const selectedRegion = selectedCountryCode ? getCountryRegion(selectedCountryCode).region : '';
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Explore 3D Earth</h1>
-          <p className="text-sm text-slate-500 tabular-nums">
+          <h1 className="text-2xl font-bold tracking-tight text-white">Explore Interactive Earth</h1>
+          <p className="text-sm text-slate-400 tabular-nums">
             {loadingMarkers
-              ? 'Loading verified station coordinates…'
-              : `${markers.length.toLocaleString()} geocoded stations mapped across the planet`}
+              ? 'Mapping live broadcast coordinates…'
+              : `${markers.length.toLocaleString()} live stations pinned across ${countries.length} countries`}
           </p>
         </div>
 
-        {/* Lighting mode segmented switch */}
-        <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
-          <button
-            type="button"
-            onClick={() => setDayNightMode('realtime')}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              dayNightMode === 'realtime'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Moon className="h-3.5 w-3.5" />
-            UTC Day/Night
-          </button>
-          <button
-            type="button"
-            onClick={() => setDayNightMode('studio')}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              dayNightMode === 'studio'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Sun className="h-3.5 w-3.5" />
-            Daylight
-          </button>
+        {/* View & lighting controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-xl border border-slate-400/15 bg-[#0b132b]/80 p-1">
+            <button
+              type="button"
+              onClick={() => setGlobeViewMode('3d')}
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                globeViewMode === '3d'
+                  ? 'bg-blue-500/25 text-cyan-200 shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              3D Earth
+            </button>
+            <button
+              type="button"
+              onClick={() => setGlobeViewMode('dotted')}
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                globeViewMode === 'dotted'
+                  ? 'bg-blue-500/25 text-cyan-200 shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Dotted Globe
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 rounded-xl border border-slate-400/15 bg-[#0b132b]/80 p-1">
+            <button
+              type="button"
+              onClick={() => setDayNightMode('realtime')}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                dayNightMode === 'realtime'
+                  ? 'bg-blue-500/25 text-cyan-200 shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Moon className="h-3.5 w-3.5" />
+              Night Lights
+            </button>
+            <button
+              type="button"
+              onClick={() => setDayNightMode('studio')}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                dayNightMode === 'studio'
+                  ? 'bg-blue-500/25 text-cyan-200 shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Sun className="h-3.5 w-3.5" />
+              Studio
+            </button>
+          </div>
         </div>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="mb-4 rounded-xl border border-rose-500/30 bg-rose-950/40 px-4 py-3 text-sm text-rose-200"
         >
           {error}
         </div>
       )}
 
       <div className="grid items-stretch gap-5 lg:grid-cols-12">
-        {/* 3D Globe Viewport */}
-        <div className="h-[500px] lg:col-span-8 lg:h-[650px]">
+        {/* Globe Viewport */}
+        <div className="h-[520px] lg:col-span-8 lg:h-[660px]">
           <Suspense
             fallback={
-              <div className="flex h-full w-full flex-col items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 text-sm text-slate-500">
-                <Loader2 className="mb-2 h-6 w-6 animate-spin text-blue-600" />
-                Loading 3D Earth…
+              <div className="flex h-full w-full flex-col items-center justify-center rounded-3xl border border-slate-400/14 bg-[#050918] text-sm text-slate-400">
+                <Loader2 className="mb-2 h-6 w-6 animate-spin text-cyan-400" />
+                Loading interactive Earth…
               </div>
             }
           >
             <EarthGlobe
               markers={markers}
+              countryCounts={countryCounts}
               selectedCountryCode={selectedCountryCode}
               activeStationUuid={player.currentStation?.stationuuid ?? null}
               dayNightMode={dayNightMode}
+              viewMode={globeViewMode}
               onSelectCountry={handleSelectCountry}
               onSelectStation={handleSelectMarker}
             />
           </Suspense>
         </div>
 
-        {/* Country & Station Inspector */}
-        <aside className="flex h-[500px] flex-col rounded-3xl border border-slate-200/90 bg-white p-4 lg:col-span-4 lg:h-[650px]">
+        {/* Midnight Glass Country & Station Inspector */}
+        <aside className="glass-panel flex h-[520px] flex-col rounded-3xl p-4 lg:col-span-4 lg:h-[660px]">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
               value={countrySearch}
               onChange={(e) => setCountrySearch(e.target.value)}
               placeholder="Find a country..."
               aria-label="Search country on globe"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-400/15 bg-slate-900/65 py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:bg-slate-900 focus:outline-none"
             />
           </div>
 
           {!selectedCountryCode ? (
             <div className="mt-4 flex-1 overflow-y-auto pr-1">
-              <p className="mb-2 px-2 text-xs font-semibold text-slate-400">
-                {countrySearch.trim() ? 'Matching countries' : 'Popular radio nations'}
+              <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                {countrySearch.trim() ? 'Matching countries' : 'Active broadcast nations'}
               </p>
               <div className="space-y-1">
-                {filteredCountries.map((country) => (
-                  <button
-                    key={country.iso3166_1}
-                    type="button"
-                    onClick={() => handleSelectCountry(country.iso3166_1, country.name)}
-                    className="flex w-full items-center justify-between rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-slate-50"
-                  >
-                    <span className="flex items-center gap-2.5 truncate text-sm font-medium text-slate-800">
-                      <span>{countryCodeToFlag(country.iso3166_1)}</span>
-                      <span className="truncate">{country.name}</span>
-                    </span>
-                    <span className="shrink-0 text-xs text-slate-400 tabular-nums">
-                      {country.stationCount.toLocaleString()}
-                    </span>
-                  </button>
-                ))}
+                {filteredCountries.map((country) => {
+                  const { region } = getCountryRegion(country.iso3166_1);
+                  return (
+                    <button
+                      key={country.iso3166_1}
+                      type="button"
+                      onClick={() => handleSelectCountry(country.iso3166_1, country.name)}
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-slate-800/60"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <CountryFlag code={country.iso3166_1} label={country.name} size="sm" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-slate-100">
+                            {country.name}
+                          </span>
+                          <span className="block truncate text-[11px] text-slate-500">{region}</span>
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs text-cyan-300/85 tabular-nums">
+                        {country.stationCount.toLocaleString()}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : (
             <div className="mt-4 flex min-h-0 flex-1 flex-col">
-              <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-start justify-between border-b border-slate-400/12 pb-3">
                 <div className="min-w-0">
-                  <h2 className="flex items-center gap-2 truncate text-base font-bold text-slate-900">
-                    <span>{countryCodeToFlag(selectedCountryCode)}</span>
+                  <h2 className="flex items-center gap-2.5 truncate text-base font-bold text-white">
+                    <CountryFlag
+                      code={selectedCountryCode}
+                      label={selectedCountryName ?? selectedCountryCode}
+                      size="md"
+                    />
                     <span className="truncate">{selectedCountryName}</span>
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Includes stations with and without map coordinates.
+                  <p className="mt-1 text-xs text-slate-400">
+                    {selectedRegion} · Live radio directory
                   </p>
                 </div>
                 <button
@@ -273,20 +327,20 @@ export function ExplorePage() {
                     setSelectedCountryName(null);
                   }}
                   aria-label="Clear selected country"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-800/80 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="my-3 flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+              <div className="my-3 flex items-center gap-1 rounded-xl border border-slate-400/12 bg-slate-900/60 p-1">
                 <button
                   type="button"
                   onClick={() => setCoordFilter('all')}
-                  className={`flex-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors tabular-nums ${
+                  className={`flex-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors tabular-nums ${
                     coordFilter === 'all'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-blue-500/25 text-cyan-200'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   All ({countryStations.length})
@@ -294,10 +348,10 @@ export function ExplorePage() {
                 <button
                   type="button"
                   onClick={() => setCoordFilter('geocoded')}
-                  className={`flex-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`flex-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                     coordFilter === 'geocoded'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-blue-500/25 text-cyan-200'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   Pinned only
@@ -306,13 +360,13 @@ export function ExplorePage() {
 
               <div className="flex-1 space-y-2 overflow-y-auto pr-1">
                 {loadingCountryStations && countryStations.length === 0 ? (
-                  <div className="flex h-40 items-center justify-center text-sm text-slate-500">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+                  <div className="flex h-40 items-center justify-center text-sm text-slate-400">
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-cyan-400" />
                     Loading stations…
                   </div>
                 ) : displayedStations.length === 0 ? (
-                  <div className="rounded-2xl bg-slate-50 p-6 text-center text-xs text-slate-500">
-                    <Globe2 className="mx-auto mb-2 h-5 w-5 text-slate-400" />
+                  <div className="rounded-2xl border border-slate-400/10 bg-slate-900/40 p-6 text-center text-xs text-slate-400">
+                    <Globe2 className="mx-auto mb-2 h-5 w-5 text-slate-500" />
                     No stations matched this filter.
                   </div>
                 ) : (
@@ -335,7 +389,7 @@ export function ExplorePage() {
                     type="button"
                     disabled={loadingCountryStations}
                     onClick={() => void loadMoreCountryStations()}
-                    className="mt-2 w-full rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    className="mt-2 w-full rounded-xl border border-slate-400/15 bg-slate-900/50 py-2.5 text-xs font-semibold text-slate-200 hover:border-blue-400/40 hover:bg-slate-800/70 disabled:opacity-50"
                   >
                     {loadingCountryStations ? 'Loading…' : 'Load more stations'}
                   </button>

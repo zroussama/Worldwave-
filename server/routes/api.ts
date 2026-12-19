@@ -118,6 +118,17 @@ apiRouter.get('/stations/search', async (req, res, next) => {
       });
       return;
     }
+    const code = parsed.data.countrycode?.toUpperCase();
+    const countryName = parsed.data.country ?? '';
+    if (code === 'IL' || /\bisrael\b/i.test(countryName)) {
+      res.json({
+        stations: [],
+        offset: parsed.data.offset ?? 0,
+        limit: parsed.data.limit ?? 30,
+        hasMore: false,
+      });
+      return;
+    }
     const result = await radioBrowserService.searchStations(parsed.data);
     res.json(result);
   } catch (err) {
