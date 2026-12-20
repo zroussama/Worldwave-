@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- Core Experiences -->
   <url>
     <loc>https://worldwavefm.netlify.app/</loc>
     <changefreq>daily</changefreq>
@@ -8,21 +9,48 @@
   <url>
     <loc>https://worldwavefm.netlify.app/explore</loc>
     <changefreq>daily</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
   </url>
   <url>
     <loc>https://worldwavefm.netlify.app/countries</loc>
     <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://worldwavefm.netlify.app/genres</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://worldwavefm.netlify.app/guides</loc>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://worldwavefm.netlify.app/favorites</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://worldwavefm.netlify.app/history</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
-  </url>
+
+  <!-- Featured Country Radio Landing Pages -->
+  <url><loc>https://worldwavefm.netlify.app/countries/tunisia</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/france</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/germany</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/japan</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/united-states</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/united-kingdom</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/morocco</loc><changefreq>weekly</changefreq><priority>0.75</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/algeria</loc><changefreq>weekly</changefreq><priority>0.75</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/egypt</loc><changefreq>weekly</changefreq><priority>0.75</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/italy</loc><changefreq>weekly</changefreq><priority>0.75</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/countries/spain</loc><changefreq>weekly</changefreq><priority>0.75</priority></url>
+
+  <!-- Genre Radio Landing Pages -->
+  <url><loc>https://worldwavefm.netlify.app/genres/jazz</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/genres/classical</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/genres/electronic</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/genres/news</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/genres/rock</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/genres/world-music</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+
+  <!-- Editorial Guides -->
+  <url><loc>https://worldwavefm.netlify.app/guides/how-to-listen-to-radio-stations-around-the-world</loc><changefreq>monthly</changefreq><priority>0.75</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/guides/how-a-3d-radio-globe-works</loc><changefreq>monthly</changefreq><priority>0.75</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/guides/discovering-radio-culture-across-countries</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://worldwavefm.netlify.app/guides/finding-radio-stations-by-language-and-genre</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>

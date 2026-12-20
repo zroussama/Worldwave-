@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar.tsx';
+import { SiteFooter } from './SiteFooter.tsx';
 import { PersistentPlayer } from '../player/PersistentPlayer.tsx';
 import { AndroidDownloadBanner } from '../android/AndroidDownloadBanner.tsx';
 import { useDocumentSeo } from '../../hooks/useDocumentSeo.ts';
@@ -12,6 +13,7 @@ export function AppShell() {
       <Navbar />
       <main className="ww-page-enter pb-44">
         <Outlet />
+        <SiteFooter />
       </main>
       <AndroidDownloadBanner />
       <PersistentPlayer />

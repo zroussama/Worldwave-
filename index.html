@@ -12,17 +12,14 @@
     <link rel="icon" type="image/jpeg" href="/worldwave-icon.jpg" />
     <link rel="apple-touch-icon" href="/worldwave-icon.jpg" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="canonical" href="https://worldwavefm.netlify.app/" />
 
-    <title>WorldWave — Live Global Radio &amp; Interactive 3D Earth</title>
+    <title>WorldWave — 3D World Radio Globe &amp; Live Stations</title>
     <meta
       name="description"
-      content="Stream live radio stations from 200+ countries on an interactive 3D Earth and dotted globe. Free global radio player on web and Android with WorldWave."
+      content="Explore live global radio stations on an interactive 3D Earth and dotted radio globe. Discover music, news, and local voices worldwide with WorldWave."
     />
-    <meta
-      name="keywords"
-      content="world radio, live radio streaming, 3D Earth radio, global radio map, online FM radio, internet radio player, WorldWave, Radio-Browser, HLS radio"
-    />
-    <meta name="author" content="WorldWave" />
+    <meta name="author" content="Oussama Zribi" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="googlebot" content="index, follow" />
 
@@ -30,57 +27,86 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="WorldWave" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:title" content="WorldWave — Live Global Radio &amp; Interactive 3D Earth" />
+    <meta property="og:url" content="https://worldwavefm.netlify.app/" />
+    <meta property="og:title" content="WorldWave — 3D World Radio Globe &amp; Live Stations" />
     <meta
       property="og:description"
-      content="Stream live radio stations from 200+ countries on an interactive 3D Earth and dotted globe. Free global radio player on web and Android with WorldWave."
+      content="Explore live global radio stations on an interactive 3D Earth and dotted radio globe. Discover music, news, and local voices worldwide with WorldWave."
     />
-    <meta property="og:image" content="/worldwave-og.jpg" />
+    <meta property="og:image" content="https://worldwavefm.netlify.app/worldwave-og.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta
       property="og:image:alt"
-      content="WorldWave logo alongside an interactive 3D Earth showing live global radio broadcast arcs"
+      content="WorldWave logo beside an interactive 3D Earth showing live global radio broadcast arcs"
     />
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="WorldWave — Live Global Radio &amp; Interactive 3D Earth" />
+    <meta name="twitter:title" content="WorldWave — 3D World Radio Globe &amp; Live Stations" />
     <meta
       name="twitter:description"
-      content="Stream live radio stations from 200+ countries on an interactive 3D Earth and dotted globe. Free global radio player on web and Android with WorldWave."
+      content="Explore live global radio stations on an interactive 3D Earth and dotted radio globe. Discover music, news, and local voices worldwide with WorldWave."
     />
-    <meta name="twitter:image" content="/worldwave-og.jpg" />
+    <meta name="twitter:image" content="https://worldwavefm.netlify.app/worldwave-og.jpg" />
 
-    <!-- Schema.org Structured Data (JSON-LD) -->
+    <!-- Truthful Schema.org Structured Data (JSON-LD) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
           {
-            "@type": "WebApplication",
+            "@type": "Organization",
+            "@id": "https://worldwavefm.netlify.app/#organization",
             "name": "WorldWave",
-            "alternateName": "WorldWave Live Radio",
+            "url": "https://worldwavefm.netlify.app/",
+            "logo": "https://worldwavefm.netlify.app/worldwave-icon.jpg",
+            "founder": {
+              "@type": "Person",
+              "name": "Oussama Zribi",
+              "url": "https://ohzed.netlify.app",
+              "sameAs": [
+                "https://github.com/zroussama",
+                "https://linkedin.com/in/zroussama"
+              ]
+            },
+            "sameAs": [
+              "https://github.com/zroussama/Worldwave-"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://worldwavefm.netlify.app/#website",
+            "name": "WorldWave",
+            "url": "https://worldwavefm.netlify.app/",
+            "description": "One planet. Thousands of voices. Live global radio discovery through an interactive 3D Earth and dotted globe.",
+            "inLanguage": "en",
+            "publisher": {
+              "@id": "https://worldwavefm.netlify.app/#organization"
+            },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://worldwavefm.netlify.app/?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://worldwavefm.netlify.app/#app",
+            "name": "WorldWave",
+            "alternateName": "WorldWave 3D Radio",
+            "url": "https://worldwavefm.netlify.app/",
             "applicationCategory": "MultimediaApplication",
             "applicationSubCategory": "Internet Radio Player",
             "operatingSystem": "Web, Android",
-            "browserRequirements": "Requires JavaScript and WebGL for 3D Earth mode",
-            "description": "Stream live radio stations from 200+ countries on an interactive 3D Earth and dotted globe with instant search, similar station discovery, and HLS audio streaming.",
-            "image": "/worldwave-og.jpg",
+            "description": "Stream live radio stations worldwide through an interactive 3D Earth and dotted radio globe powered by the Radio-Browser directory.",
+            "image": "https://worldwavefm.netlify.app/worldwave-og.jpg",
+            "publisher": {
+              "@id": "https://worldwavefm.netlify.app/#organization"
+            },
             "offers": {
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "USD"
-            }
-          },
-          {
-            "@type": "WebSite",
-            "name": "WorldWave",
-            "description": "One planet. Thousands of voices. Live global radio streaming on an interactive 3D Earth.",
-            "inLanguage": "en",
-            "potentialAction": {
-              "@type": "SearchAction",
-              "target": "/?q={search_term_string}",
-              "query-input": "required name=search_term_string"
             }
           }
         ]

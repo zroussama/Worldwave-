@@ -1,20 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, Search } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Globe2, Loader2, Search } from 'lucide-react';
 import { radioBrowserService } from '../services/radioBrowserService.ts';
 import { audioPlayerService } from '../services/audioPlayerService.ts';
 import { useAudioPlayer } from '../hooks/useAudioPlayer.ts';
 import { useFavorites } from '../hooks/useFavorites.ts';
 import { useDebounce } from '../hooks/useDebounce.ts';
 import { getCountryRegion, isExcludedCountry } from '../data/continents.ts';
+import { FEATURED_COUNTRIES, resolveCountryParam } from '../data/seoCatalog.ts';
 import { StationCard } from '../components/stations/StationCard.tsx';
 import { CountryFlag } from '../components/ui/CountryFlag.tsx';
 import type { CountrySummary, Station } from '../types/radio.ts';
 
 export function CountryDetailPage() {
   const { code = '' } = useParams();
-  const isoCode = code.toUpperCase();
-  const excluded = isExcludedCountry(isoCode);
+  const { isoCode, featured } = useMemo(() => resolveCountryParam(code), [code]);
+  const excluded = isExcludedCountry(isoCode, featured?.name);
 
   const [countryInfo, setCountryInfo] = useState<CountrySummary | null>(null);
   const [stations, setStations] = useState<Station[]>([]);
@@ -37,7 +38,7 @@ export function CountryDetailPage() {
         setCountryInfo(match);
       })
       .catch(() => {
-        // Fallback header displays ISO code
+        // Fallback header displays featured/ISO name
       });
   }, [isoCode, excluded]);
 
@@ -108,6 +109,43 @@ export function CountryDetailPage() {
     void audioPlayerService.playStation(station, stations);
   };
 
+  // Derive real languages & genres strictly from fetched Radio-Browser stations
+  const discoveredLanguages = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of stations) {
+      if (!s.language) continue;
+      for (const raw of s.language.split(',')) {
+        const clean = raw.trim();
+        if (clean) counts.set(clean, (counts.get(clean) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name]) => name);
+  }, [stations]);
+
+  const discoveredTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of stations) {
+      for (const t of s.tags.slice(0, 4)) {
+        const clean = t.trim().toLowerCase();
+        if (clean) counts.set(clean, (counts.get(clean) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([name]) => name);
+  }, [stations]);
+
+  const relatedCountries = useMemo(() => {
+    if (!featured) return FEATURED_COUNTRIES.slice(0, 4);
+    return featured.relatedSlugs
+      .map((slug) => FEATURED_COUNTRIES.find((c) => c.slug === slug))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c));
+  }, [featured]);
+
   if (excluded) {
     return (
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-16 text-center sm:px-6 lg:px-8">
@@ -129,43 +167,93 @@ export function CountryDetailPage() {
   }
 
   const { region } = getCountryRegion(isoCode);
+  const displayName = countryInfo?.name ?? featured?.name ?? isoCode;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-      <Link
-        to="/countries"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#8490A0] transition-colors hover:text-[#171B26]"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        All countries
-      </Link>
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+      {/* Accessible Breadcrumbs */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#8490A0]">
+        <Link to="/" className="hover:text-[#171B26]">Home</Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <Link to="/countries" className="hover:text-[#171B26]">Countries</Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <span className="font-medium text-[#171B26]">{displayName}</span>
+      </nav>
 
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E8EDF3] pb-6 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
-          <CountryFlag code={isoCode} label={countryInfo?.name ?? isoCode} size="lg" />
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-[#171B26]">
-              {countryInfo?.name ?? isoCode}
-            </h1>
-            <p className="mt-0.5 text-sm text-[#8490A0] tabular-nums">
-              {region}
-              {countryInfo ? ` · ${countryInfo.stationCount.toLocaleString()} live stations` : ' · Broadcast directory'}
+      {/* Country Hero Header */}
+      <div className="flex flex-col justify-between gap-6 border-b border-[#E8EDF3] pb-7 lg:flex-row lg:items-end">
+        <div className="max-w-3xl space-y-3">
+          <div className="flex items-center gap-4">
+            <CountryFlag code={isoCode} label={displayName} size="lg" />
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
+                Radio Stations in {displayName}
+              </h1>
+              <p className="mt-1 text-sm text-[#8490A0] tabular-nums">
+                {featured?.regionLabel ?? region}
+                {countryInfo
+                  ? ` · ${countryInfo.stationCount.toLocaleString()} live stations in directory`
+                  : ' · Live broadcast directory'}
+              </p>
+            </div>
+          </div>
+
+          {featured && (
+            <p className="text-sm leading-relaxed text-[#4B5563]">
+              {featured.intro}
             </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Link
+              to={`/explore?country=${encodeURIComponent(isoCode)}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(37,99,235,0.28)] transition-all hover:bg-blue-700"
+            >
+              <Globe2 className="h-3.5 w-3.5" />
+              View on 3D Radio Globe
+            </Link>
+            {discoveredLanguages.map((lang) => (
+              <Link
+                key={lang}
+                to={`/?q=${encodeURIComponent(lang)}`}
+                className="rounded-full border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-medium text-[#171B26] hover:border-blue-500/35 hover:bg-white"
+              >
+                {lang}
+              </Link>
+            ))}
           </div>
         </div>
 
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full shrink-0 lg:w-72">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8490A0]" />
           <input
             type="search"
             value={nameFilter}
             onChange={(e) => setNameFilter(e.target.value)}
-            placeholder="Filter stations in this country"
-            aria-label="Filter stations in this country"
+            placeholder={`Search ${displayName} stations`}
+            aria-label={`Filter stations in ${displayName}`}
             className="glass-input w-full rounded-full py-2.5 pl-10 pr-4 text-sm placeholder:text-[#8490A0]"
           />
         </div>
       </div>
+
+      {/* Real Genre Tags from fetched stations */}
+      {discoveredTags.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#8490A0]">
+            Genres heard in {displayName}:
+          </span>
+          {discoveredTags.map((tag) => (
+            <Link
+              key={tag}
+              to={`/?q=${encodeURIComponent(tag)}`}
+              className="rounded-xl border border-[#E8EDF3] bg-white/85 px-2.5 py-1 text-xs font-medium text-[#171B26] transition-colors hover:border-blue-500/35 hover:text-blue-600"
+            >
+              {tag}
+            </Link>
+          ))}
+        </div>
+      )}
 
       {error && (
         <div
@@ -183,7 +271,7 @@ export function CountryDetailPage() {
         </div>
       ) : stations.length === 0 ? (
         <div className="glass-panel rounded-3xl p-10 text-center text-sm text-[#8490A0]">
-          No stations matched your query in {countryInfo?.name ?? isoCode}.
+          No stations matched your query in {displayName}.
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -214,6 +302,31 @@ export function CountryDetailPage() {
           </button>
         </div>
       )}
+
+      {/* Related Countries for Strong Internal Linking */}
+      <section className="glass-panel rounded-3xl p-6 sm:p-8">
+        <h2 className="text-lg font-semibold tracking-tight text-[#171B26]">
+          Explore Related Countries
+        </h2>
+        <p className="mt-1 text-xs text-[#8490A0]">
+          Continue discovering live international broadcasts across neighboring regions.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {relatedCountries.map((country) => (
+            <Link
+              key={country.slug}
+              to={`/countries/${country.slug}`}
+              className="glass-card flex items-center gap-3 rounded-2xl p-3.5"
+            >
+              <CountryFlag code={country.isoCode} label={country.name} size="md" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#171B26]">{country.name}</p>
+                <p className="truncate text-xs text-[#8490A0]">{country.regionLabel}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

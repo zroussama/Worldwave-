@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowDown, Globe2, Loader2, Moon, Search, Sun, X } from 'lucide-react';
 import { radioBrowserService } from '../services/radioBrowserService.ts';
 import { audioPlayerService, markerToStation } from '../services/audioPlayerService.ts';
@@ -13,11 +14,18 @@ import type { CountrySummary, GeoStationMarker, Station } from '../types/radio.t
 const EarthGlobe = lazy(() => import('../components/globe/EarthGlobe.tsx'));
 
 export function ExplorePage() {
+  const [searchParams] = useSearchParams();
+  const initialCountryParam = searchParams.get('country')?.trim().toUpperCase() || null;
+  const safeInitialCountry =
+    initialCountryParam && initialCountryParam.length === 2 && !isExcludedCountry(initialCountryParam)
+      ? initialCountryParam
+      : null;
+
   const [markers, setMarkers] = useState<GeoStationMarker[]>([]);
   const [countries, setCountries] = useState<CountrySummary[]>([]);
   const [recentCountryCodes, setRecentCountryCodes] = useState<string[]>([]);
   const [countrySearch, setCountrySearch] = useState('');
-  const [selectedCountryCode, setSelectedCountryCode] = useState<string | null>(null);
+  const [selectedCountryCode, setSelectedCountryCode] = useState<string | null>(safeInitialCountry);
   const [selectedCountryName, setSelectedCountryName] = useState<string | null>(null);
   const [stationNameFilter, setStationNameFilter] = useState('');
   const debouncedStationFilter = useDebounce(stationNameFilter, 250);

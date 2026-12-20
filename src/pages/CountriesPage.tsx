@@ -8,6 +8,7 @@ import {
   isExcludedCountry,
   type ContinentName,
 } from '../data/continents.ts';
+import { getFeaturedCountryByIso } from '../data/seoCatalog.ts';
 import { CountryFlag } from '../components/ui/CountryFlag.tsx';
 import type { CountrySummary } from '../types/radio.ts';
 
@@ -149,10 +150,11 @@ export function CountriesPage() {
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {group.countries.map((country) => {
                   const { region } = getCountryRegion(country.iso3166_1);
+                  const slugOrCode = getFeaturedCountryByIso(country.iso3166_1)?.slug ?? country.iso3166_1;
                   return (
                     <Link
                       key={country.iso3166_1}
-                      to={`/countries/${country.iso3166_1}`}
+                      to={`/countries/${slugOrCode}`}
                       className="glass-card group flex items-center justify-between rounded-[20px] p-4"
                     >
                       <div className="flex min-w-0 items-center gap-3">

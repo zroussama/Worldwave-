@@ -12,6 +12,27 @@ const sessionUpdateSchema = z.object({
   recentQuery: z.string().trim().min(1).max(80).optional(),
 });
 
+const reportSchema = z.object({
+  category: z.enum(['stream', 'station_info', 'bug', 'suggestion']),
+  message: z.string().trim().min(6).max(800),
+  pagePath: z.string().trim().max(200).optional(),
+  stationName: z.string().trim().max(160).optional(),
+  stationUuid: z.string().trim().max(80).optional(),
+});
+
+interface StoredReport {
+  id: string;
+  category: string;
+  message: string;
+  pagePath?: string;
+  stationName?: string;
+  stationUuid?: string;
+  createdAt: string;
+}
+
+const MAX_REPORTS = 200;
+const recentReports: StoredReport[] = [];
+
 const searchQuerySchema = z.object({
   name: z.string().trim().max(120).optional(),
   country: z.string().trim().max(120).optional(),
@@ -224,4 +245,35 @@ apiRouter.get('/stream/proxy', async (req, res) => {
       });
     }
   }
+});
+
+apiRouter.post('/report', (req, res) => {
+  const parsed = reportSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'Please enter at least 6 characters describing the issue.',
+    });
+    return;
+  }
+
+  const entry: StoredReport = {
+    id: `ww-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    category: parsed.data.category,
+    message: parsed.data.message,
+    pagePath: parsed.data.pagePath,
+    stationName: parsed.data.stationName,
+    stationUuid: parsed.data.stationUuid,
+    createdAt: new Date().toISOString(),
+  };
+
+  recentReports.unshift(entry);
+  if (recentReports.length > MAX_REPORTS) {
+    recentReports.length = MAX_REPORTS;
+  }
+
+  res.status(201).json({
+    ok: true,
+    reportId: entry.id,
+    createdAt: entry.createdAt,
+  });
 });
