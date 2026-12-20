@@ -14,6 +14,12 @@ import { useAudioPlayer } from '../../hooks/useAudioPlayer.ts';
 import { isNativeAndroid } from '../../services/nativePlatformService.ts';
 
 const DISMISS_STORAGE_KEY = 'ww_android_cta_dismissed_v1';
+const GITHUB_RELEASES_URL = 'https://github.com/zroussama/Worldwave-/releases';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 function AndroidIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
@@ -33,6 +39,25 @@ export function AndroidDownloadBanner() {
     }
   });
   const [modalOpen, setModalOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -63,6 +88,16 @@ export function AndroidDownloadBanner() {
     } catch {
       // Ignore storage errors
     }
+  };
+
+  const handleInstallWebApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setInstalled(true);
+    }
+    setInstallPrompt(null);
   };
 
   return (
@@ -199,7 +234,7 @@ export function AndroidDownloadBanner() {
                   Format
                 </p>
                 <p className="mt-0.5 text-xs font-semibold text-[#171B26]">
-                  Signed APK
+                  {apkReady ? 'Signed APK' : 'Android App'}
                 </p>
               </div>
             </div>
@@ -215,7 +250,12 @@ export function AndroidDownloadBanner() {
               </li>
               <li className="flex items-center gap-2.5">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600" />
-                <span>Package ID: <span className="font-mono text-[11px] text-[#8490A0]">{ANDROID_APP_CONFIG.packageId}</span></span>
+                <span>
+                  Package ID:{' '}
+                  <span className="font-mono text-[11px] text-[#8490A0]">
+                    {ANDROID_APP_CONFIG.packageId}
+                  </span>
+                </span>
               </li>
             </ul>
 
@@ -244,24 +284,45 @@ export function AndroidDownloadBanner() {
               </div>
             ) : (
               <div className="mt-6 space-y-3">
-                <div className="rounded-2xl border border-amber-200/80 bg-amber-50/75 px-4 py-3 text-xs leading-relaxed text-amber-900">
-                  <p className="font-semibold">Direct APK download awaiting release hosting</p>
-                  <p className="mt-1 text-amber-800/90">
-                    The Android Studio Capacitor project is ready to sign and compile. Once the
-                    signed APK is uploaded to an HTTPS URL and configured via{' '}
-                    <span className="font-mono text-[11px]">VITE_ANDROID_APK_URL</span>, the live
-                    download button activates automatically.
-                  </p>
-                </div>
+                {installed ? (
+                  <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+                    <CheckCircle2 className="h-4 w-4" />
+                    WorldWave is installed on your device.
+                  </div>
+                ) : installPrompt ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleInstallWebApp()}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(37,99,235,0.34)] transition-all hover:from-blue-700 hover:to-blue-600 active:scale-[0.98]"
+                  >
+                    <AndroidIcon className="h-4 w-4" />
+                    Install WorldWave Now
+                  </button>
+                ) : (
+                  <div className="rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs leading-relaxed text-[#171B26]">
+                    <p className="font-semibold text-blue-900">Install instantly on Android</p>
+                    <p className="mt-1 text-[#4B5563]">
+                      Open WorldWave in Chrome, tap the menu (<span className="font-semibold">⋮</span>),
+                      and select <span className="font-semibold">Install app</span> or{' '}
+                      <span className="font-semibold">Add to Home screen</span> for a full-screen app experience.
+                    </p>
+                  </div>
+                )}
 
-                <button
-                  type="button"
-                  disabled
-                  className="flex h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-[#E8EDF3] text-sm font-semibold text-[#8490A0]"
+                <a
+                  href={GITHUB_RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#E8EDF3] bg-white text-xs font-semibold text-[#171B26] shadow-xs transition-all hover:border-blue-500/35 hover:bg-[#F8FAFC]"
                 >
-                  <AndroidIcon className="h-4 w-4" />
-                  APK Download Coming Soon
-                </button>
+                  <Download className="h-3.5 w-3.5 text-[#8490A0]" />
+                  Signed APK Releases on GitHub
+                  <ExternalLink className="h-3 w-3 text-[#8490A0]" />
+                </a>
+
+                <p className="text-center text-[11px] text-[#8490A0]">
+                  The direct signed APK download activates automatically once the release is published.
+                </p>
               </div>
             )}
           </div>
