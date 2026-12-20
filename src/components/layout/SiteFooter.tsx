@@ -2,18 +2,51 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   CheckCircle2,
+  Download,
   ExternalLink,
   Flag,
+  Globe2,
+  Headphones,
   Loader2,
   Send,
+  ShieldCheck,
+  Smartphone,
   X,
 } from 'lucide-react';
+import { ANDROID_APP_CONFIG } from '../../config/androidApp.ts';
 import { useAudioPlayer } from '../../hooks/useAudioPlayer.ts';
+import {
+  isNativePlatform,
+  isStandalonePwa,
+  markApkDownloaded,
+  markAppInstalled,
+} from '../../services/nativePlatformService.ts';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/+$/, '');
 const GITHUB_REPO = 'https://github.com/zroussama/Worldwave-';
+const GITHUB_RELEASES_URL = `${GITHUB_REPO}/releases`;
 const LINKEDIN_URL = 'https://linkedin.com/in/zroussama';
 const PORTFOLIO_URL = 'https://ohzed.netlify.app';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+interface RemoteAppVersion {
+  versionName?: string;
+  minAndroidVersion?: string;
+  apkReady?: boolean;
+  apkDownloadUrl?: string | null;
+}
+
+function AndroidLogoIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M17.6 9.48l1.84-3.18a.63.63 0 0 0-.23-.86.63.63 0 0 0-.86.23l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.63.63 0 0 0-.86-.23.63.63 0 0 0-.23.86l1.84 3.18A10.67 10.67 0 0 0 1 18.5h22a10.67 10.67 0 0 0-5.4-9.02zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z" />
+    </svg>
+  );
+}
 
 type ReportCategory = 'stream' | 'station_info' | 'bug' | 'suggestion';
 
@@ -41,6 +74,52 @@ export function SiteFooter() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [remoteApp, setRemoteApp] = useState<RemoteAppVersion | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalledEnv, setIsInstalledEnv] = useState<boolean>(
+    () => isNativePlatform() || isStandalonePwa(),
+  );
+
+  useEffect(() => {
+    if (isInstalledEnv) return;
+    let cancelled = false;
+    fetch(`${API_BASE}/app/version`, { headers: { Accept: 'application/json' } })
+      .then((res) => {
+        const contentType = res.headers.get('content-type') || '';
+        return res.ok && contentType.toLowerCase().includes('json')
+          ? (res.json() as Promise<RemoteAppVersion>)
+          : null;
+      })
+      .then((data) => {
+        if (!cancelled && data) setRemoteApp(data);
+      })
+      .catch(() => {
+        // Fallback silently to static ANDROID_APP_CONFIG
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isInstalledEnv]);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      if (!isNativePlatform() && !isStandalonePwa()) {
+        setInstallPrompt(e as BeforeInstallPromptEvent);
+      }
+    };
+    const onInstalled = () => {
+      markAppInstalled();
+      setInstallPrompt(null);
+      setIsInstalledEnv(true);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     if (!reportOpen) return;
@@ -52,6 +131,23 @@ export function SiteFooter() {
   }, [reportOpen]);
 
   const activeStation = player.currentStation;
+  const apkDownloadUrl =
+    remoteApp?.apkReady && remoteApp.apkDownloadUrl && remoteApp.apkDownloadUrl.startsWith('https://')
+      ? remoteApp.apkDownloadUrl
+      : ANDROID_APP_CONFIG.apkDownloadUrl;
+  const apkVersion = remoteApp?.versionName || ANDROID_APP_CONFIG.versionName;
+  const apkMinAndroid = remoteApp?.minAndroidVersion || ANDROID_APP_CONFIG.minAndroidVersion;
+
+  const handleFooterInstall = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      markAppInstalled();
+      setIsInstalledEnv(true);
+    }
+    setInstallPrompt(null);
+  };
 
   const openReport = () => {
     setSubmittedId(null);
@@ -114,6 +210,127 @@ export function SiteFooter() {
   return (
     <>
       <footer className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Commercial Android APK Call-to-Action Banner (web visitors only) */}
+        {!isInstalledEnv && (
+          <section
+            aria-label="Download WorldWave APK for Android"
+            className="relative mb-5 overflow-hidden rounded-[28px] border border-white/95 bg-gradient-to-br from-white via-[#F6F9FF] to-[#EFF4FF] p-6 shadow-[0_24px_64px_rgba(37,99,235,0.09),0_4px_18px_rgba(23,27,38,0.04),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:p-8 lg:p-10"
+          >
+            {/* Soft ambient light accents */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-blue-400/15 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-28 left-1/4 h-64 w-64 rounded-full bg-cyan-300/15 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-1/3 top-0 h-40 w-40 rounded-full bg-violet-400/10 blur-3xl"
+            />
+
+            <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
+              <div className="max-w-xl">
+                <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-600">
+                  <AndroidLogoIcon className="h-3.5 w-3.5" />
+                  <span>WorldWave for Android · Free APK</span>
+                </div>
+
+                <h2 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[#171B26] sm:text-3xl lg:text-[2.1rem] lg:leading-[1.12]">
+                  Every station on Earth.{' '}
+                  <span className="bg-gradient-to-r from-blue-600 via-sky-500 to-violet-600 bg-clip-text text-transparent">
+                    Always in your pocket.
+                  </span>
+                </h2>
+
+                <p className="mt-3 text-sm leading-relaxed text-[#5B6678] sm:text-[15px]">
+                  Take live radio from every continent everywhere you go — smooth background
+                  audio, lock-screen controls, instant stream reconnection, and zero sign-up.
+                </p>
+
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs font-medium text-[#171B26]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Globe2 className="h-4 w-4 text-blue-600" />
+                    200+ Countries Live
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Headphones className="h-4 w-4 text-sky-500" />
+                    Lock-Screen &amp; Bluetooth
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4 text-violet-600" />
+                    Free · No Account Needed
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col lg:items-end">
+                <div className="flex items-center gap-3.5 rounded-2xl border border-white/95 bg-white/85 px-4 py-3 shadow-[0_10px_30px_rgba(23,27,38,0.06)] backdrop-blur-xl sm:self-start lg:self-end">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[14px] border border-[#E8EDF3] bg-white shadow-xs">
+                    <img
+                      src="/worldwave-icon.jpg"
+                      alt="WorldWave Android app icon"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold tracking-tight text-[#171B26]">
+                      WorldWave APK
+                    </p>
+                    <p className="text-[11px] font-medium text-[#8490A0]">
+                      v{apkVersion} · {apkMinAndroid}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
+                  {apkDownloadUrl ? (
+                    <a
+                      href={apkDownloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => markApkDownloaded()}
+                      className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-7 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98]"
+                    >
+                      <Download className="h-4 w-4 transition-transform group-hover:translate-y-0.5" />
+                      <span>Download APK Free</span>
+                    </a>
+                  ) : (
+                    <a
+                      href={GITHUB_RELEASES_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-7 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98]"
+                    >
+                      <AndroidLogoIcon className="h-4 w-4" />
+                      <span>Download Android APK</span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-80 transition-transform group-hover:translate-x-0.5" />
+                    </a>
+                  )}
+
+                  {installPrompt && (
+                    <button
+                      type="button"
+                      onClick={() => void handleFooterInstall()}
+                      className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#DCE5F0] bg-white/90 px-5 text-sm font-semibold text-[#171B26] shadow-xs transition-all hover:border-blue-400/50 hover:bg-white active:scale-[0.98]"
+                    >
+                      <Smartphone className="h-4 w-4 text-blue-600" />
+                      <span>Install App</span>
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-[#8490A0] lg:text-right">
+                  {apkDownloadUrl
+                    ? 'Direct HTTPS download · Safe & free'
+                    : 'Signed Android releases · Free forever'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
         <div className="glass-panel rounded-[26px] px-6 py-7 sm:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-start">
             {/* Brand summary */}
