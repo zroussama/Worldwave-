@@ -236,3 +236,51 @@
 .safe-top-pad {
   padding-top: max(0px, env(safe-area-inset-top));
 }
+
+/* Tactile button polish & keyboard focus visibility */
+button,
+a[role="button"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button:not(:disabled),
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled):active {
+  scale: 0.975;
+}
+
+.ww-btn-glow {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    background-color 0.2s ease;
+}
+
+.ww-btn-glow:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.36);
+}
+
+@keyframes ww-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.ww-shimmer {
+  background: linear-gradient(90deg, #f1f5f9 25%, #f8fafc 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: ww-shimmer 1.6s ease-in-out infinite;
+}
