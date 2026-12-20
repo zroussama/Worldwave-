@@ -155,24 +155,24 @@ export function DiscoverPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 lg:px-8">
-      {/* Cinematic Hero */}
-      <section className="relative space-y-8 border-b border-slate-400/12 pb-12">
+      {/* Luxury White Hero */}
+      <section className="space-y-8 border-b border-[#E8EDF3] pb-12">
         <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <h1 className="text-balance text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
+            <h1 className="text-balance text-4xl font-bold tracking-tight text-[#171B26] sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
               A living planet{' '}
-              <span className="bg-gradient-to-r from-blue-300 via-cyan-300 to-violet-300 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-blue-600 via-cyan-600 to-violet-600 bg-clip-text text-transparent">
                 of sound.
               </span>
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-400">
-              One planet. Thousands of voices. Tune into live radio broadcasts across every continent, explore illuminated cities on the interactive globe, and save the stations that move you.
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#8490A0]">
+              One planet. Thousands of voices. Stream live public radio stations from every continent, explore broadcasts on a realistic interactive Earth, and save the stations that move you.
             </p>
           </div>
 
           <Link
             to="/explore"
-            className="inline-flex shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-gradient-to-r from-blue-500 via-blue-400 to-cyan-400 px-6 py-3.5 text-sm font-semibold text-slate-950 shadow-[0_0_32px_rgba(56,189,248,0.32)] transition-all hover:scale-[1.02] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+            className="inline-flex shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#171B26] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(23,27,38,0.16)] transition-all hover:scale-[1.02] hover:bg-blue-600 hover:shadow-[0_14px_34px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
             <Globe2 className="h-4 w-4" />
             Explore Interactive Earth
@@ -180,17 +180,17 @@ export function DiscoverPage() {
           </Link>
         </div>
 
-        {/* Multi-parameter Search Controls */}
+        {/* Multi-parameter Glass Search Controls */}
         <div className="grid gap-3 sm:grid-cols-12">
           <div className="relative sm:col-span-6">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8490A0]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search stations (e.g. FIP, BBC, Jazz24, NHK)..."
               aria-label="Search stations by name"
-              className="w-full rounded-xl border border-slate-400/15 bg-[#0b132b]/80 py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 backdrop-blur-md transition-colors focus:border-cyan-400/50 focus:bg-[#0e1836] focus:outline-none"
+              className="glass-input w-full rounded-2xl py-3 pl-11 pr-4 text-sm placeholder:text-[#8490A0]"
             />
           </div>
 
@@ -199,11 +199,11 @@ export function DiscoverPage() {
               value={selectedTag}
               onChange={(e) => setSelectedTag(e.target.value)}
               aria-label="Filter by genre"
-              className="w-full rounded-xl border border-slate-400/15 bg-[#0b132b]/80 px-3.5 py-3 text-sm text-slate-200 backdrop-blur-md transition-colors focus:border-cyan-400/50 focus:bg-[#0e1836] focus:outline-none"
+              className="glass-input w-full rounded-2xl px-3.5 py-3 text-sm text-[#171B26]"
             >
-              <option value="" className="bg-[#091124]">All genres</option>
+              <option value="">All genres</option>
               {tags.map((tag) => (
-                <option key={tag.name} value={tag.name} className="bg-[#091124]">
+                <option key={tag.name} value={tag.name}>
                   {tag.name} ({tag.stationCount.toLocaleString()})
                 </option>
               ))}
@@ -215,11 +215,11 @@ export function DiscoverPage() {
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
               aria-label="Filter by language"
-              className="w-full rounded-xl border border-slate-400/15 bg-[#0b132b]/80 px-3.5 py-3 text-sm text-slate-200 backdrop-blur-md transition-colors focus:border-cyan-400/50 focus:bg-[#0e1836] focus:outline-none"
+              className="glass-input w-full rounded-2xl px-3.5 py-3 text-sm text-[#171B26]"
             >
-              <option value="" className="bg-[#091124]">All languages</option>
+              <option value="">All languages</option>
               {languages.map((lang) => (
-                <option key={lang.name} value={lang.name} className="bg-[#091124]">
+                <option key={lang.name} value={lang.name}>
                   {lang.name} ({lang.stationCount.toLocaleString()})
                 </option>
               ))}
@@ -237,10 +237,10 @@ export function DiscoverPage() {
                   key={tag.name}
                   type="button"
                   onClick={() => setSelectedTag(active ? '' : tag.name)}
-                  className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${
                     active
-                      ? 'border-cyan-400/60 bg-cyan-400/15 text-cyan-200'
-                      : 'border-slate-400/12 bg-slate-900/55 text-slate-300 hover:border-slate-400/30 hover:text-white'
+                      ? 'border-blue-600 bg-blue-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.24)]'
+                      : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#171B26] hover:border-blue-500/30 hover:bg-white'
                   }`}
                 >
                   {tag.name}
@@ -251,7 +251,7 @@ export function DiscoverPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="ml-2 whitespace-nowrap text-xs font-semibold text-cyan-300 hover:underline"
+                className="ml-2 whitespace-nowrap text-xs font-semibold text-blue-600 hover:underline"
               >
                 Reset filters
               </button>
@@ -263,7 +263,7 @@ export function DiscoverPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-950/40 px-4 py-3 text-sm text-rose-200"
+          className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-sm text-rose-700"
         >
           {error}
         </div>
@@ -273,17 +273,17 @@ export function DiscoverPage() {
       {hasActiveFilter ? (
         <section className="space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-white">
+            <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[#171B26]">
               <span>Search results</span>
-              {isSearching && <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />}
+              {isSearching && <Loader2 className="h-4 w-4 animate-spin text-blue-600" />}
             </h2>
-            <span className="text-xs font-medium text-slate-400 tabular-nums">
+            <span className="text-xs font-medium text-[#8490A0] tabular-nums">
               {searchResults.length} stations loaded
             </span>
           </div>
 
           {!isSearching && searchResults.length === 0 ? (
-            <div className="glass-panel rounded-2xl p-10 text-center text-sm text-slate-400">
+            <div className="glass-panel rounded-3xl p-10 text-center text-sm text-[#8490A0]">
               No stations matched your filters. Try clearing filters or browsing by country.
             </div>
           ) : (
@@ -309,7 +309,7 @@ export function DiscoverPage() {
                 type="button"
                 disabled={isSearching}
                 onClick={() => void loadMoreSearch()}
-                className="rounded-full border border-slate-400/20 bg-slate-900/70 px-6 py-2.5 text-sm font-semibold text-slate-100 transition-colors hover:border-blue-400/50 hover:bg-slate-800/80 disabled:opacity-50"
+                className="rounded-full border border-[#E8EDF3] bg-white px-6 py-2.5 text-sm font-semibold text-[#171B26] shadow-sm transition-all hover:border-blue-500/35 hover:shadow-md disabled:opacity-50"
               >
                 {isSearching ? 'Loading…' : 'Load more stations'}
               </button>
@@ -322,10 +322,10 @@ export function DiscoverPage() {
           {historyEntries.length > 0 && (
             <section className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold tracking-tight text-white">
+                <h2 className="text-xl font-semibold tracking-tight text-[#171B26]">
                   Recently played
                 </h2>
-                <Link to="/history" className="text-sm font-medium text-cyan-300 hover:underline">
+                <Link to="/history" className="text-sm font-medium text-blue-600 hover:underline">
                   View all
                 </Link>
               </div>
@@ -354,10 +354,10 @@ export function DiscoverPage() {
           {/* Trending Worldwide */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold tracking-tight text-white">
+              <h2 className="text-xl font-semibold tracking-tight text-[#171B26]">
                 Trending stations
               </h2>
-              <span className="text-xs font-medium text-slate-400">Most listened globally</span>
+              <span className="text-xs font-medium text-[#8490A0]">Most listened globally</span>
             </div>
 
             {loadingInitial ? (
@@ -365,7 +365,7 @@ export function DiscoverPage() {
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-40 animate-pulse rounded-2xl border border-slate-400/10 bg-[#0b132b]/50"
+                    className="h-40 animate-pulse rounded-[20px] border border-[#E8EDF3] bg-[#F8FAFC]"
                   />
                 ))}
               </div>
@@ -390,10 +390,10 @@ export function DiscoverPage() {
           {/* Popular Countries */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold tracking-tight text-white">
+              <h2 className="text-xl font-semibold tracking-tight text-[#171B26]">
                 Popular countries
               </h2>
-              <Link to="/countries" className="text-sm font-medium text-cyan-300 hover:underline">
+              <Link to="/countries" className="text-sm font-medium text-blue-600 hover:underline">
                 Browse by continent
               </Link>
             </div>
@@ -405,13 +405,13 @@ export function DiscoverPage() {
                   <Link
                     key={country.iso3166_1}
                     to={`/countries/${country.iso3166_1}`}
-                    className="glass-card rounded-2xl p-4"
+                    className="glass-card rounded-[20px] p-4"
                   >
                     <CountryFlag code={country.iso3166_1} label={country.name} size="md" />
-                    <p className="mt-3 truncate text-sm font-semibold text-white">
+                    <p className="mt-3 truncate text-sm font-semibold text-[#171B26]">
                       {country.name}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-slate-400 tabular-nums">
+                    <p className="mt-0.5 truncate text-xs text-[#8490A0] tabular-nums">
                       {region} · {country.stationCount.toLocaleString()}
                     </p>
                   </Link>

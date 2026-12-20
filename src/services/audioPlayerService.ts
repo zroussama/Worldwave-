@@ -42,6 +42,10 @@ class AudioPlayerService {
   private hls: Hls | null = null;
   private loadTimer: number | null = null;
   private attemptId = 0;
+  private reconnectAttempts = 0;
+  private readonly maxReconnectAttempts = 3;
+  private reconnectTimer: number | null = null;
+  private wantsPlayback = false;
   private clickedThisSession = new Set<string>();
   private listeners = new Set<Listener>();
 
@@ -60,13 +64,28 @@ class AudioPlayerService {
     this.audio = new Audio();
     this.audio.preload = 'none';
     this.audio.volume = this.state.volume;
+    this.audio.setAttribute('playsinline', 'true');
+    this.audio.setAttribute('webkit-playsinline', 'true');
+    this.setupMediaSession();
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => {
+        if (this.wantsPlayback && this.state.currentStation && this.state.status === 'error') {
+          this.reconnectAttempts = 0;
+          void this.startStream(this.state.currentStation, this.state.usingRelay);
+        }
+      });
+    }
 
     this.audio.addEventListener('playing', () => {
       this.clearLoadTimer();
+      this.clearReconnectTimer();
+      this.reconnectAttempts = 0;
       const station = this.state.currentStation;
       if (!station) return;
 
       this.updateState({ status: 'playing', errorMessage: null });
+      this.syncMediaSession(station, 'playing');
 
       historyService.recordPlay(station);
       if (!this.clickedThisSession.has(station.stationuuid)) {
@@ -83,15 +102,120 @@ class AudioPlayerService {
       }
     });
 
+    this.audio.addEventListener('stalled', () => {
+      if (this.wantsPlayback && this.state.currentStation && this.state.status === 'playing') {
+        this.scheduleReconnect('Signal interrupted. Reconnecting…');
+      }
+    });
+
     this.audio.addEventListener('pause', () => {
       if (this.state.currentStation && this.state.status === 'playing') {
         this.updateState({ status: 'paused' });
+        this.syncMediaSession(this.state.currentStation, 'paused');
       }
     });
 
     this.audio.addEventListener('error', () => {
       this.handleStreamFailure('Stream could not be decoded or reached.');
     });
+  }
+
+  private setupMediaSession(): void {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      const ms = navigator.mediaSession;
+      ms.setActionHandler('play', () => {
+        void this.togglePlayPause();
+      });
+      ms.setActionHandler('pause', () => {
+        if (this.state.status === 'playing') {
+          this.wantsPlayback = false;
+          this.audio.pause();
+          this.updateState({ status: 'paused' });
+          if (this.state.currentStation) {
+            this.syncMediaSession(this.state.currentStation, 'paused');
+          }
+        }
+      });
+      ms.setActionHandler('stop', () => {
+        this.wantsPlayback = false;
+        this.clearLoadTimer();
+        this.clearReconnectTimer();
+        this.destroyHls();
+        this.audio.pause();
+        this.updateState({ status: 'paused' });
+        if (this.state.currentStation) {
+          this.syncMediaSession(this.state.currentStation, 'none');
+        }
+      });
+      ms.setActionHandler('previoustrack', () => {
+        void this.previous();
+      });
+      ms.setActionHandler('nexttrack', () => {
+        void this.next();
+      });
+    } catch {
+      // Some browsers reject specific MediaSession actions
+    }
+  }
+
+  private syncMediaSession(station: Station | null, playbackState: MediaSessionPlaybackState): void {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      const ms = navigator.mediaSession;
+      ms.playbackState = playbackState;
+      if (!station || typeof MediaMetadata === 'undefined') {
+        ms.metadata = null;
+        return;
+      }
+
+      const fallbackIcon =
+        typeof window !== 'undefined' ? `${window.location.origin}/worldwave-icon.jpg` : '/worldwave-icon.jpg';
+      const artwork: MediaImage[] = [];
+      if (station.favicon && /^https?:\/\//i.test(station.favicon)) {
+        artwork.push({ src: station.favicon, sizes: '256x256' });
+      }
+      artwork.push({ src: fallbackIcon, sizes: '512x512', type: 'image/jpeg' });
+
+      ms.metadata = new MediaMetadata({
+        title: station.name,
+        artist: station.state ? `${station.state}, ${station.country}` : station.country,
+        album: 'WorldWave Live Radio',
+        artwork,
+      });
+    } catch {
+      // Ignore unsupported MediaMetadata environments
+    }
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  private scheduleReconnect(reason: string): void {
+    const station = this.state.currentStation;
+    if (!station || !this.wantsPlayback) return;
+    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      this.updateState({
+        status: 'error',
+        errorMessage: `${reason} Retry or choose another station.`,
+      });
+      return;
+    }
+
+    this.reconnectAttempts += 1;
+    const delayMs = Math.min(6000, 1400 * Math.pow(1.6, this.reconnectAttempts - 1));
+    this.clearReconnectTimer();
+    this.updateState({ status: 'loading', errorMessage: null });
+
+    this.reconnectTimer = window.setTimeout(() => {
+      if (this.wantsPlayback && this.state.currentStation?.stationuuid === station.stationuuid) {
+        void this.startStream(station, this.state.usingRelay);
+      }
+    }, delayMs);
   }
 
   private loadVolume(): number {
@@ -145,6 +269,10 @@ class AudioPlayerService {
     const nextQueue = queue && queue.length > 0 ? queue : [station];
     const idx = nextQueue.findIndex((s) => s.stationuuid === station.stationuuid);
 
+    this.wantsPlayback = true;
+    this.reconnectAttempts = 0;
+    this.clearReconnectTimer();
+
     this.updateState({
       currentStation: station,
       queue: nextQueue,
@@ -153,6 +281,7 @@ class AudioPlayerService {
       errorMessage: null,
       usingRelay: false,
     });
+    this.syncMediaSession(station, 'paused');
 
     const rawUrl = radioStreamService.sanitizeUrl(station.urlResolved) || radioStreamService.sanitizeUrl(station.url);
     const preferRelay = radioStreamService.shouldPreferRelay(rawUrl);
@@ -230,7 +359,14 @@ class AudioPlayerService {
       return;
     }
 
+    // Gentle reconnect attempts before surfacing a hard error (handles mobile handoffs)
+    if (this.wantsPlayback && this.reconnectAttempts < this.maxReconnectAttempts) {
+      this.scheduleReconnect(reason);
+      return;
+    }
+
     this.destroyHls();
+    this.syncMediaSession(station, 'none');
     this.updateState({
       status: 'error',
       errorMessage: `${reason} Retry or choose another station.`,
@@ -242,10 +378,16 @@ class AudioPlayerService {
     if (!station) return;
 
     if (this.state.status === 'playing') {
+      this.wantsPlayback = false;
+      this.clearReconnectTimer();
       this.audio.pause();
       this.updateState({ status: 'paused' });
+      this.syncMediaSession(station, 'paused');
       return;
     }
+
+    this.wantsPlayback = true;
+    this.reconnectAttempts = 0;
 
     if (this.state.status === 'error') {
       await this.retry();

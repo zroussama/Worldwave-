@@ -20,23 +20,23 @@ export function FavoritesPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="border-b border-slate-400/12 pb-6">
-        <h1 className="text-3xl font-bold tracking-tight text-white">Favorites</h1>
-        <p className="mt-1 text-sm text-slate-400">
+      <div className="border-b border-[#E8EDF3] pb-6">
+        <h1 className="text-3xl font-bold tracking-tight text-[#171B26]">Favorites</h1>
+        <p className="mt-1 text-sm text-[#8490A0]">
           Your saved radio stations, persisted locally in this browser.
         </p>
       </div>
 
       {favorites.length === 0 ? (
         <div className="glass-panel rounded-3xl p-12 text-center">
-          <Heart className="mx-auto h-8 w-8 text-slate-600" />
-          <h2 className="mt-3 text-base font-semibold text-white">No favorite stations yet</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <Heart className="mx-auto h-8 w-8 text-[#8490A0]/45" />
+          <h2 className="mt-3 text-base font-semibold text-[#171B26]">No favorite stations yet</h2>
+          <p className="mt-1 text-sm text-[#8490A0]">
             Save stations while exploring Discover or the interactive Earth to keep them here.
           </p>
           <Link
             to="/"
-            className="mt-5 inline-flex rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110"
+            className="mt-5 inline-flex rounded-full bg-[#171B26] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-600"
           >
             Discover stations
           </Link>

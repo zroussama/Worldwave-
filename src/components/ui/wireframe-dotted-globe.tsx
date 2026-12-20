@@ -98,21 +98,6 @@ export default function WireframeDottedGlobe({
   const landDots = useMemo(() => generateLandDotPoints(2.05), []);
   const graticuleData = useMemo(() => d3.geoGraticule().step([20, 20])(), []);
 
-  // Deterministic subtle starfield points in normalized [0..1] viewport coords
-  const stars = useMemo(() => {
-    let seed = 1337;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    return Array.from({ length: 70 }, () => ({
-      x: rand(),
-      y: rand(),
-      r: 0.6 + rand() * 1.1,
-      a: 0.16 + rand() * 0.42,
-    }));
-  }, []);
-
   const rotationRef = useRef<[number, number, number]>([-10, -24, 0]);
   const targetRotationRef = useRef<[number, number, number] | null>(null);
   const scaleMultiplierRef = useRef(1);
@@ -254,40 +239,46 @@ export default function WireframeDottedGlobe({
 
       ctx.clearRect(0, 0, width, height);
 
-      // Quiet distant starfield in midnight canvas
-      for (let i = 0; i < stars.length; i++) {
-        const s = stars[i];
-        ctx.fillStyle = `rgba(226, 232, 240, ${s.a.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Soft contact shadow below floating globe on pearl-white backdrop
+      const shadowGrad = ctx.createRadialGradient(
+        cx,
+        cy + currentScale * 1.04,
+        currentScale * 0.08,
+        cx,
+        cy + currentScale * 1.04,
+        currentScale * 0.72,
+      );
+      shadowGrad.addColorStop(0, 'rgba(23, 27, 38, 0.11)');
+      shadowGrad.addColorStop(0.55, 'rgba(37, 99, 235, 0.05)');
+      shadowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.save();
+      ctx.translate(cx, cy + currentScale * 1.04);
+      ctx.scale(1, 0.18);
+      ctx.translate(-cx, -(cy + currentScale * 1.04));
+      ctx.beginPath();
+      ctx.arc(cx, cy + currentScale * 1.04, currentScale * 0.72, 0, Math.PI * 2);
+      ctx.fillStyle = shadowGrad;
+      ctx.fill();
+      ctx.restore();
 
-      // Deep atmospheric electric-blue & violet outer halo
+      // Delicate atmospheric blue halo contrasting against white
       const haloGrad = ctx.createRadialGradient(
         cx,
         cy,
-        currentScale * 0.9,
+        currentScale * 0.92,
         cx,
         cy,
-        currentScale * 1.28,
+        currentScale * 1.24,
       );
-      if (isNightMode) {
-        haloGrad.addColorStop(0, 'rgba(34, 211, 238, 0.30)');
-        haloGrad.addColorStop(0.32, 'rgba(59, 130, 246, 0.22)');
-        haloGrad.addColorStop(0.68, 'rgba(139, 92, 246, 0.09)');
-        haloGrad.addColorStop(1, 'rgba(5, 8, 20, 0)');
-      } else {
-        haloGrad.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
-        haloGrad.addColorStop(0.45, 'rgba(59, 130, 246, 0.16)');
-        haloGrad.addColorStop(1, 'rgba(5, 8, 20, 0)');
-      }
+      haloGrad.addColorStop(0, 'rgba(59, 130, 246, 0.20)');
+      haloGrad.addColorStop(0.45, 'rgba(6, 182, 212, 0.09)');
+      haloGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.beginPath();
-      ctx.arc(cx, cy, currentScale * 1.28, 0, Math.PI * 2);
+      ctx.arc(cx, cy, currentScale * 1.24, 0, Math.PI * 2);
       ctx.fillStyle = haloGrad;
       ctx.fill();
 
-      // Midnight ocean sphere base
+      // Globe sphere base: luminous pearl-white studio or rich oceanic sapphire in Day/Night mode
       ctx.beginPath();
       ctx.arc(cx, cy, currentScale, 0, Math.PI * 2);
       const sphereGrad = ctx.createRadialGradient(
@@ -299,13 +290,13 @@ export default function WireframeDottedGlobe({
         currentScale,
       );
       if (isNightMode) {
-        sphereGrad.addColorStop(0, '#0f2347');
-        sphereGrad.addColorStop(0.55, '#08142b');
-        sphereGrad.addColorStop(1, '#040914');
+        sphereGrad.addColorStop(0, '#1e5799');
+        sphereGrad.addColorStop(0.62, '#103466');
+        sphereGrad.addColorStop(1, '#091f42');
       } else {
-        sphereGrad.addColorStop(0, '#163566');
-        sphereGrad.addColorStop(0.58, '#0c2042');
-        sphereGrad.addColorStop(1, '#071229');
+        sphereGrad.addColorStop(0, '#ffffff');
+        sphereGrad.addColorStop(0.65, '#f2f7fd');
+        sphereGrad.addColorStop(1, '#dfeafa');
       }
       ctx.fillStyle = sphereGrad;
       ctx.fill();
@@ -315,39 +306,39 @@ export default function WireframeDottedGlobe({
       ctx.arc(cx, cy, currentScale, 0, Math.PI * 2);
       ctx.clip();
 
-      // Subtle wireframe graticule
+      // Delicate latitude/longitude wireframe graticule
       ctx.beginPath();
       path(graticuleData);
       ctx.strokeStyle = isNightMode
-        ? 'rgba(56, 189, 248, 0.12)'
-        : 'rgba(125, 211, 252, 0.16)';
+        ? 'rgba(224, 242, 254, 0.14)'
+        : 'rgba(100, 116, 139, 0.14)';
       ctx.lineWidth = Math.max(0.55, 0.7 * Math.min(scaleFactor, 1.3));
       ctx.stroke();
 
-      // Real UTC sunlight atmospheric sheen
+      // Subtle solar lighting sheen when UTC Day/Night mode is active
       if (isNightMode) {
         const sunProjected = projection([sun.lng, sun.lat]);
         const sunFacing = sphericalCosine(sun.lat, sun.lng, centerLat, centerLng);
         if (sunProjected || sunFacing > -0.8) {
           const sx = sunProjected ? sunProjected[0] : cx + Math.sin((sun.lng - centerLng) * DEG_TO_RAD) * currentScale;
           const sy = sunProjected ? sunProjected[1] : cy - Math.sin((sun.lat - centerLat) * DEG_TO_RAD) * currentScale;
-          const dayGlow = ctx.createRadialGradient(sx, sy, currentScale * 0.08, sx, sy, currentScale * 1.15);
-          dayGlow.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-          dayGlow.addColorStop(0.45, 'rgba(59, 130, 246, 0.12)');
-          dayGlow.addColorStop(0.75, 'rgba(139, 92, 246, 0.05)');
-          dayGlow.addColorStop(1, 'rgba(5, 8, 20, 0)');
+          const dayGlow = ctx.createRadialGradient(sx, sy, currentScale * 0.08, sx, sy, currentScale * 1.12);
+          dayGlow.addColorStop(0, 'rgba(186, 230, 253, 0.30)');
+          dayGlow.addColorStop(0.5, 'rgba(56, 189, 248, 0.10)');
+          dayGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
           ctx.fillStyle = dayGlow;
           ctx.fillRect(cx - currentScale, cy - currentScale, currentScale * 2, currentScale * 2);
         }
       }
 
-      // Subtle base continent silhouette for clear geographic readability
+      // Soft continent silhouettes for instant geographic recognition
       ctx.beginPath();
       path(countriesCollection);
-      ctx.fillStyle = isNightMode ? 'rgba(17, 36, 70, 0.65)' : 'rgba(22, 48, 92, 0.75)';
+      ctx.fillStyle = isNightMode
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(37, 99, 235, 0.04)';
       ctx.fill();
 
-      // Hovered & selected country fill
       const selectedCode = propsRef.current.selectedCountryCode;
       const hoverInfo = hoveredCountryRef.current;
 
@@ -356,7 +347,9 @@ export default function WireframeDottedGlobe({
         if (feat) {
           ctx.beginPath();
           path({ type: 'Feature', properties: {}, geometry: feat.geometry });
-          ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+          ctx.fillStyle = isNightMode
+            ? 'rgba(56, 189, 248, 0.24)'
+            : 'rgba(37, 99, 235, 0.12)';
           ctx.fill();
         }
       }
@@ -366,13 +359,15 @@ export default function WireframeDottedGlobe({
         if (feat) {
           ctx.beginPath();
           path({ type: 'Feature', properties: {}, geometry: feat.geometry });
-          ctx.fillStyle = 'rgba(59, 130, 246, 0.34)';
+          ctx.fillStyle = isNightMode
+            ? 'rgba(96, 165, 250, 0.34)'
+            : 'rgba(37, 99, 235, 0.18)';
           ctx.fill();
         }
       }
 
-      // Halftone land dots from bundled world-atlas geometry
-      const baseDotR = Math.max(0.9, Math.min(2.0, 1.28 * Math.pow(scaleFactor, 0.55)));
+      // Halftone land dots
+      const baseDotR = Math.max(0.95, Math.min(2.05, 1.32 * Math.pow(scaleFactor, 0.55)));
       const dayBucket = new Path2D();
       const nightBucket = new Path2D();
       const hoverDotBucket = new Path2D();
@@ -414,59 +409,57 @@ export default function WireframeDottedGlobe({
       }
 
       if (isNightMode) {
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.82)';
+        ctx.fillStyle = 'rgba(240, 249, 255, 0.90)';
         ctx.fill(dayBucket);
-        ctx.fillStyle = 'rgba(99, 102, 241, 0.42)';
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.56)';
         ctx.fill(nightBucket);
       } else {
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+        ctx.fillStyle = 'rgba(23, 27, 38, 0.34)';
         ctx.fill(dayBucket);
       }
 
       if (hoverInfo?.alpha2) {
-        ctx.fillStyle = '#67e8f9';
+        ctx.fillStyle = isNightMode ? '#67e8f9' : '#2563eb';
         ctx.fill(hoverDotBucket);
       }
 
       if (selectedCode) {
-        ctx.fillStyle = '#60a5fa';
+        ctx.fillStyle = isNightMode ? '#ffffff' : '#1d4ed8';
         ctx.fill(selectedDotBucket);
       }
 
-      // Elegant thin glowing country borders
+      // Delicate country borders
       ctx.beginPath();
       path(countriesCollection);
       ctx.strokeStyle = isNightMode
-        ? 'rgba(125, 211, 252, 0.28)'
-        : 'rgba(147, 197, 253, 0.34)';
+        ? 'rgba(224, 242, 254, 0.34)'
+        : 'rgba(100, 116, 139, 0.30)';
       ctx.lineWidth = Math.max(0.55, 0.72 * Math.min(scaleFactor, 1.35));
       ctx.stroke();
 
-      // Highlighted hovered country border
       if (hoverInfo?.alpha2 && hoverInfo.alpha2 !== selectedCode) {
         const feat = countryByCode.get(hoverInfo.alpha2);
         if (feat) {
           ctx.beginPath();
           path({ type: 'Feature', properties: {}, geometry: feat.geometry });
-          ctx.strokeStyle = '#22d3ee';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = isNightMode ? '#67e8f9' : '#2563eb';
+          ctx.lineWidth = 1.45;
           ctx.stroke();
         }
       }
 
-      // Highlighted selected country border
       if (selectedCode) {
         const feat = countryByCode.get(selectedCode);
         if (feat) {
           ctx.beginPath();
           path({ type: 'Feature', properties: {}, geometry: feat.geometry });
-          ctx.strokeStyle = '#60a5fa';
-          ctx.lineWidth = 2.0;
+          ctx.strokeStyle = isNightMode ? '#ffffff' : '#1d4ed8';
+          ctx.lineWidth = 1.9;
           ctx.stroke();
         }
       }
 
-      // Real Radio Station Markers & Clusters
+      // Live Radio Station Markers & Clusters
       const currentMarkers = propsRef.current.markers;
       const activeUuid = propsRef.current.activeStationUuid;
       const clusters = getClustersForCurrentZoom(
@@ -477,7 +470,7 @@ export default function WireframeDottedGlobe({
 
       const projectedList: ProjectedCluster[] = [];
       const pulseTime = nowMs * 0.001;
-      const ambientCount = prefersReducedMotion ? 0 : Math.min(clusters.length, 9);
+      const ambientCount = prefersReducedMotion ? 0 : Math.min(clusters.length, 8);
 
       for (let i = 0; i < clusters.length; i++) {
         const cluster = clusters[i];
@@ -495,45 +488,48 @@ export default function WireframeDottedGlobe({
             cluster.markers.some((m) => m.stationuuid === activeUuid));
         const isHovered = hoveredClusterIdRef.current === cluster.id;
 
-        // Animated radio broadcast pulse waves
+        const propScale = Math.max(0.68, Math.min(1.38, Math.pow(scaleFactor, 0.35)));
+
         if (!prefersReducedMotion && (isActive || i < ambientCount)) {
-          const speed = isActive ? 0.88 : 0.44;
+          const speed = isActive ? 0.88 : 0.42;
           const phase = (pulseTime * speed + i * 0.37) % 1;
-          const maxRipple = (isActive ? 28 : 16) * Math.min(scaleFactor, 1.35);
-          const ringR = 3.5 + phase * maxRipple;
-          const alpha = (1 - phase) * (isActive ? 0.8 : 0.4);
+          const maxRipple = (isActive ? 24 : 14) * propScale;
+          const ringR = 3.0 * propScale + phase * maxRipple;
+          const alpha = (1 - phase) * (isActive ? 0.78 : 0.42);
 
           ctx.beginPath();
           ctx.arc(pt[0], pt[1], ringR, 0, Math.PI * 2);
           ctx.strokeStyle = isActive
-            ? `rgba(34, 211, 238, ${alpha.toFixed(3)})`
-            : `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = isActive ? 1.9 : 1.1;
+            ? `rgba(37, 99, 235, ${alpha.toFixed(3)})`
+            : isNightMode
+            ? `rgba(125, 211, 252, ${alpha.toFixed(3)})`
+            : `rgba(37, 99, 235, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = isActive ? 1.8 : 1.05;
           ctx.stroke();
 
           if (isActive) {
             const phase2 = (phase + 0.5) % 1;
-            const ringR2 = 3.5 + phase2 * maxRipple;
-            const alpha2 = (1 - phase2) * 0.55;
+            const ringR2 = 3.0 * propScale + phase2 * maxRipple;
+            const alpha2 = (1 - phase2) * 0.5;
             ctx.beginPath();
             ctx.arc(pt[0], pt[1], ringR2, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(167, 139, 250, ${alpha2.toFixed(3)})`;
-            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = `rgba(124, 58, 237, ${alpha2.toFixed(3)})`;
+            ctx.lineWidth = 1.35;
             ctx.stroke();
           }
         }
 
         if (cluster.isCluster) {
-          const bubbleR = Math.min(11, 5.0 + Math.log10(cluster.count + 1) * 3.0);
+          const bubbleR = Math.min(12.5, (4.8 + Math.log10(cluster.count + 1) * 2.9) * propScale);
           ctx.beginPath();
           ctx.arc(pt[0], pt[1], isHovered ? bubbleR + 1.8 : bubbleR, 0, Math.PI * 2);
-          ctx.fillStyle = isActive ? '#22d3ee' : 'rgba(59, 130, 246, 0.9)';
+          ctx.fillStyle = isActive ? '#7c3aed' : '#2563eb';
           ctx.fill();
-          ctx.strokeStyle = isActive ? '#ffffff' : 'rgba(224, 242, 254, 0.85)';
-          ctx.lineWidth = 1.15;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.3;
           ctx.stroke();
 
-          if (bubbleR >= 7.0 || isHovered) {
+          if (bubbleR >= 6.8 || isHovered) {
             ctx.fillStyle = '#ffffff';
             ctx.font = '600 9px Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
@@ -541,27 +537,27 @@ export default function WireframeDottedGlobe({
             ctx.fillText(cluster.count > 99 ? '99+' : String(cluster.count), pt[0], pt[1] + 0.5);
           }
         } else {
-          const dotSize = isActive ? 5.2 : isHovered ? 4.3 : 2.8;
+          const dotSize = (isActive ? 5.0 : isHovered ? 4.2 : 2.7) * propScale;
           ctx.beginPath();
           ctx.arc(pt[0], pt[1], dotSize, 0, Math.PI * 2);
-          ctx.fillStyle = isActive ? '#ffffff' : isHovered ? '#67e8f9' : '#38bdf8';
+          ctx.fillStyle = isActive ? '#7c3aed' : isNightMode ? '#38bdf8' : '#2563eb';
           ctx.fill();
-          ctx.strokeStyle = isActive ? '#22d3ee' : 'rgba(5, 8, 20, 0.85)';
-          ctx.lineWidth = isActive ? 2.2 : 0.95;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = isActive ? 2.0 : 1.0;
           ctx.stroke();
         }
       }
 
       projectedClustersRef.current = projectedList;
 
-      // Inner luminous atmospheric limb rim
+      // Delicate sphere rim
       ctx.restore();
       ctx.beginPath();
       ctx.arc(cx, cy, currentScale, 0, Math.PI * 2);
       ctx.strokeStyle = isNightMode
-        ? 'rgba(56, 189, 248, 0.58)'
-        : 'rgba(96, 165, 250, 0.68)';
-      ctx.lineWidth = 1.6;
+        ? 'rgba(125, 211, 252, 0.5)'
+        : 'rgba(37, 99, 235, 0.18)';
+      ctx.lineWidth = 1.35;
       ctx.stroke();
     };
 
@@ -798,7 +794,7 @@ export default function WireframeDottedGlobe({
           targetRotationRef.current = null;
         }
       } else if (autoRotateRef.current && !isDragging && !prefersReducedMotion) {
-        rotationRef.current = [rotationRef.current[0] + dt * 4.8, rotationRef.current[1], 0];
+        rotationRef.current = [rotationRef.current[0] + dt * 4.6, rotationRef.current[1], 0];
       }
 
       const targetScale = targetScaleMultiplierRef.current;
@@ -830,7 +826,7 @@ export default function WireframeDottedGlobe({
       canvas.removeEventListener('touchmove', handleTouchMove);
       canvas.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [countriesGeo, countriesCollection, landDots, graticuleData, stars]);
+  }, [countriesGeo, countriesCollection, landDots, graticuleData]);
 
   const width = dimsRef.current.width || 700;
   const height = dimsRef.current.height || 580;
@@ -838,7 +834,7 @@ export default function WireframeDottedGlobe({
   return (
     <div
       ref={containerRef}
-      className={`relative h-full w-full select-none overflow-hidden rounded-3xl border border-slate-400/14 bg-[#050918] ${className}`}
+      className={`relative h-full w-full select-none overflow-hidden rounded-[28px] border border-[#E8EDF3] bg-gradient-to-b from-[#FFFFFF] via-[#F8FAFC] to-[#F1F6FC] shadow-[0_12px_40px_rgba(23,27,38,0.05)] ${className}`}
     >
       <canvas
         ref={canvasRef}
@@ -847,13 +843,13 @@ export default function WireframeDottedGlobe({
         aria-label="Interactive dotted world globe displaying live radio stations"
       />
 
-      {/* Quiet interaction hint */}
+      {/* Quiet white glass interaction hint */}
       <div className="pointer-events-none absolute left-4 top-4">
-        <div className="inline-flex items-center gap-2 rounded-lg border border-slate-400/15 bg-[#091124]/92 px-3 py-1.5 text-xs font-medium text-slate-300 shadow-sm">
+        <div className="inline-flex items-center gap-2 rounded-xl border border-white/90 bg-white/88 px-3 py-1.5 text-xs font-medium text-[#8490A0] shadow-[0_4px_18px_rgba(23,27,38,0.06)]">
           {hoveredCountry ? (
             <>
               <CountryFlag code={hoveredCountry.alpha2} label={hoveredCountry.name} size="sm" />
-              <span className="font-semibold text-white">{hoveredCountry.name}</span>
+              <span className="font-semibold text-[#171B26]">{hoveredCountry.name}</span>
             </>
           ) : (
             <span>Drag to rotate · Scroll or pinch to zoom · Click any country</span>
@@ -861,12 +857,12 @@ export default function WireframeDottedGlobe({
         </div>
       </div>
 
-      {/* Rich Country Hover Card / Station Tooltip */}
+      {/* Floating white glass CountryHoverCard / Station Tooltip */}
       {tooltip && tooltip.kind === 'country' && tooltip.countryCode && tooltip.countryName && (
         <div
           className="pointer-events-none absolute z-20 transition-transform duration-75"
           style={{
-            left: Math.min(Math.max(tooltip.x - 119, 14), Math.max(14, width - 252)),
+            left: Math.min(Math.max(tooltip.x - 122, 14), Math.max(14, width - 258)),
             top: tooltip.y > 215 ? tooltip.y - 196 : Math.min(tooltip.y + 18, Math.max(14, height - 190)),
           }}
         >
@@ -880,7 +876,7 @@ export default function WireframeDottedGlobe({
 
       {tooltip && tooltip.kind !== 'country' && (
         <div
-          className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-[calc(100%+12px)] whitespace-nowrap rounded-xl border border-blue-400/20 bg-[#091124]/95 px-3 py-2 text-xs shadow-xl"
+          className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-[calc(100%+12px)] whitespace-nowrap rounded-xl border border-white/90 bg-white/92 px-3 py-2 text-xs shadow-[0_12px_32px_rgba(23,27,38,0.12)]"
           style={{
             left: Math.min(Math.max(tooltip.x, 96), Math.max(96, width - 96)),
             top: Math.max(tooltip.y, 56),
@@ -889,7 +885,7 @@ export default function WireframeDottedGlobe({
           {tooltip.kind === 'cluster' ? (
             <div className="flex items-center gap-2">
               {tooltip.countryCode && <CountryFlag code={tooltip.countryCode} size="xs" />}
-              <span className="font-semibold text-cyan-300 tabular-nums">
+              <span className="font-semibold text-blue-600 tabular-nums">
                 {tooltip.clusterCount} stations · Click to zoom
               </span>
             </div>
@@ -897,8 +893,8 @@ export default function WireframeDottedGlobe({
             <div className="flex items-center gap-2.5">
               {tooltip.countryCode && <CountryFlag code={tooltip.countryCode} size="xs" />}
               <div>
-                <p className="font-semibold text-white">{tooltip.stationName}</p>
-                <p className="text-[11px] text-slate-400">
+                <p className="font-semibold text-[#171B26]">{tooltip.stationName}</p>
+                <p className="text-[11px] text-[#8490A0]">
                   {tooltip.countryName} · Click to play
                 </p>
               </div>

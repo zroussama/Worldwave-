@@ -3,8 +3,14 @@ import { z } from 'zod';
 import { radioBrowserService } from '../services/radioBrowserService.ts';
 import { radioStreamService } from '../services/radioStreamService.ts';
 import { cacheService } from '../services/cacheService.ts';
+import { sessionCacheService } from '../services/sessionCacheService.ts';
 
 export const apiRouter = Router();
+
+const sessionUpdateSchema = z.object({
+  lastCountryCode: z.string().trim().length(2).optional(),
+  recentQuery: z.string().trim().min(1).max(80).optional(),
+});
 
 const searchQuerySchema = z.object({
   name: z.string().trim().max(120).optional(),
@@ -40,6 +46,7 @@ apiRouter.get('/health', async (_req, res) => {
       status: 'ok',
       mirrorsDiscovered: radioBrowserService.getDiscoveredServerCount(),
       cache: cacheService.stats(),
+      sessions: sessionCacheService.stats(),
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
@@ -50,9 +57,32 @@ apiRouter.get('/health', async (_req, res) => {
   }
 });
 
+apiRouter.get('/session/cache', (req, res) => {
+  const result = sessionCacheService.get(req);
+  res.setHeader('Cache-Control', 'private, max-age=60');
+  res.json(result);
+});
+
+apiRouter.post('/session/cache', (req, res) => {
+  const parsed = sessionUpdateSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid session cache payload' });
+    return;
+  }
+  let session = sessionCacheService.get(req).session;
+  if (parsed.data.lastCountryCode) {
+    session = sessionCacheService.recordCountry(req, parsed.data.lastCountryCode);
+  }
+  if (parsed.data.recentQuery) {
+    session = sessionCacheService.recordQuery(req, parsed.data.recentQuery);
+  }
+  res.json({ session, cacheStatus: 'warm' });
+});
+
 apiRouter.get('/countries', async (_req, res, next) => {
   try {
     const countries = await radioBrowserService.getCountries();
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     res.json({ countries });
   } catch (err) {
     next(err);
@@ -64,6 +94,7 @@ apiRouter.get('/languages', async (req, res, next) => {
     const rawLimit = Number(req.query.limit ?? 80);
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.floor(rawLimit), 1), 200) : 80;
     const languages = await radioBrowserService.getLanguages(limit);
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     res.json({ languages });
   } catch (err) {
     next(err);
@@ -75,6 +106,7 @@ apiRouter.get('/tags', async (req, res, next) => {
     const rawLimit = Number(req.query.limit ?? 60);
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.floor(rawLimit), 1), 150) : 60;
     const tags = await radioBrowserService.getTags(limit);
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     res.json({ tags });
   } catch (err) {
     next(err);
@@ -86,6 +118,7 @@ apiRouter.get('/stations/trending', async (req, res, next) => {
     const rawLimit = Number(req.query.limit ?? 24);
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.floor(rawLimit), 1), 60) : 24;
     const stations = await radioBrowserService.getTrendingStations(limit);
+    res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
     res.json({ stations });
   } catch (err) {
     next(err);
@@ -99,6 +132,7 @@ apiRouter.get('/stations/geo', async (req, res, next) => {
       ? Math.min(Math.max(Math.floor(rawLimit), 100), 6000)
       : 3500;
     const markers = await radioBrowserService.getGeoMarkers(limit);
+    res.setHeader('Cache-Control', 'public, max-age=180, stale-while-revalidate=600');
     res.json({ markers, count: markers.length });
   } catch (err) {
     next(err);
@@ -129,7 +163,14 @@ apiRouter.get('/stations/search', async (req, res, next) => {
       });
       return;
     }
+    if (code) {
+      sessionCacheService.recordCountry(req, code);
+    }
+    if (parsed.data.name) {
+      sessionCacheService.recordQuery(req, parsed.data.name);
+    }
     const result = await radioBrowserService.searchStations(parsed.data);
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
     res.json(result);
   } catch (err) {
     next(err);

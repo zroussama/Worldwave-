@@ -6,3 +6,10 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Android signing & build artifacts
+android/keystore.properties
+*.jks
+*.keystore
+*.apk
+*.aab

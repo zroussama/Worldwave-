@@ -239,33 +239,42 @@ export function createEarthTextures(
 } {
   const countries = getWorldCountriesGeo();
 
-  // 1. Midnight Albedo / Color Map
+  // 1. Realistic Earth Albedo / Color Map (deep blue oceans + natural continent colors)
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = width;
   colorCanvas.height = height;
   const ctx = colorCanvas.getContext('2d');
 
   if (ctx) {
+    // Rich deep sapphire-to-cerulean ocean gradient with bathymetric depth feel
     const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
-    oceanGrad.addColorStop(0, '#07142b');
-    oceanGrad.addColorStop(0.25, '#091a38');
-    oceanGrad.addColorStop(0.5, '#0b2144');
-    oceanGrad.addColorStop(0.75, '#091a38');
-    oceanGrad.addColorStop(1, '#07142b');
+    oceanGrad.addColorStop(0, '#10315f');
+    oceanGrad.addColorStop(0.18, '#14447e');
+    oceanGrad.addColorStop(0.45, '#19589a');
+    oceanGrad.addColorStop(0.55, '#1a5ca0');
+    oceanGrad.addColorStop(0.82, '#14447e');
+    oceanGrad.addColorStop(1, '#10315f');
     ctx.fillStyle = oceanGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle oceanic glow bands along equator & mid-latitudes
-    const eqGlow = ctx.createRadialGradient(width * 0.5, height * 0.5, 20, width * 0.5, height * 0.5, width * 0.55);
-    eqGlow.addColorStop(0, 'rgba(34, 211, 238, 0.08)');
-    eqGlow.addColorStop(0.5, 'rgba(59, 130, 246, 0.04)');
-    eqGlow.addColorStop(1, 'rgba(5, 8, 20, 0)');
+    // Subtle specular equatorial sunlight sheen in oceans
+    const eqGlow = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.48,
+      24,
+      width * 0.5,
+      height * 0.48,
+      width * 0.52,
+    );
+    eqGlow.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+    eqGlow.addColorStop(0.5, 'rgba(37, 99, 235, 0.08)');
+    eqGlow.addColorStop(1, 'rgba(15, 38, 78, 0)');
     ctx.fillStyle = eqGlow;
     ctx.fillRect(0, 0, width, height);
 
-    // Faint latitude/longitude graticule
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
-    ctx.lineWidth = 1;
+    // Ultra-delicate latitude/longitude graticule
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.12)';
+    ctx.lineWidth = 0.85;
     for (let lng = -150; lng <= 150; lng += 30) {
       const x = ((lng + 180) / 360) * width;
       ctx.beginPath();
@@ -281,44 +290,56 @@ export function createEarthTextures(
       ctx.stroke();
     }
 
-    // Coastal shelf glow + recognizable land fill
+    // Coastal shallow-water halo
     ctx.save();
-    ctx.shadowColor = 'rgba(56, 189, 248, 0.35)';
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = '#132746';
-    ctx.strokeStyle = 'rgba(96, 165, 250, 0.45)';
-    ctx.lineWidth = 1.2;
-
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.5)';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#3b82a6';
     for (const country of countries) {
       const polygons =
         country.geometry.type === 'Polygon'
           ? [country.geometry.coordinates]
           : country.geometry.coordinates;
+      for (const poly of polygons) {
+        ctx.beginPath();
+        drawPolygonRing(ctx, poly[0], width, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
 
+    // Natural biome-inspired continent colors based on latitude & longitude
+    for (const country of countries) {
+      const polygons =
+        country.geometry.type === 'Polygon'
+          ? [country.geometry.coordinates]
+          : country.geometry.coordinates;
+      const absLat = Math.abs(country.centroidLat);
+      let fill = '#6fa278'; // temperate natural green
+      if (absLat >= 66) {
+        fill = '#e9f0f7'; // polar ice / snow
+      } else if (absLat >= 54) {
+        fill = '#7d9e89'; // boreal muted sage-slate
+      } else if (absLat >= 17 && absLat <= 34 && country.centroidLng > -20 && country.centroidLng < 62) {
+        fill = '#cfb991'; // Sahara / Arabian warm sand
+      } else if (absLat >= 19 && absLat <= 33 && country.centroidLng > 112 && country.centroidLng < 148) {
+        fill = '#c9ae88'; // Australian outback ochre
+      } else if (absLat < 16) {
+        fill = '#4f8a64'; // lush equatorial forest
+      } else if (absLat >= 34 && absLat <= 48) {
+        fill = '#7aa47a'; // temperate plains
+      }
+
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 0.8;
       for (const poly of polygons) {
         ctx.beginPath();
         drawPolygonRing(ctx, poly[0], width, height);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      }
-    }
-    ctx.restore();
-
-    // Subtle interior topographic elevation tint
-    for (const country of countries) {
-      const polygons =
-        country.geometry.type === 'Polygon'
-          ? [country.geometry.coordinates]
-          : country.geometry.coordinates;
-      const latFactor = Math.abs(country.centroidLat) / 90;
-      const shade = latFactor > 0.65 ? '#1e3554' : latFactor < 0.25 ? '#162f4b' : '#152946';
-      ctx.fillStyle = shade;
-      for (const poly of polygons) {
-        ctx.beginPath();
-        drawPolygonRing(ctx, poly[0], width, height);
-        ctx.closePath();
-        ctx.fill();
       }
     }
   }

@@ -1,4 +1,5 @@
 import { cacheService } from './cacheService.ts';
+import { isExcludedCountry } from '../data/continents.ts';
 import type {
   CountrySummary,
   GeoStationMarker,
@@ -53,39 +54,50 @@ export interface SearchStationsResult {
   hasMore: boolean;
 }
 
+export interface SessionCacheState {
+  session: {
+    lastCountryCode: string | null;
+    recentCountries: string[];
+    recentQueries: string[];
+    updatedAt: string;
+    hits: number;
+  };
+  cacheStatus: 'warm' | 'cold';
+}
+
 export const radioBrowserService = {
   getCountries(): Promise<CountrySummary[]> {
-    return cacheService.dedupe('countries', 10 * 60_000, async () => {
+    return cacheService.dedupePersistent('countries', 30 * 60_000, async () => {
       const res = await fetchJson<{ countries: CountrySummary[] }>('/countries');
-      return res.countries;
+      return res.countries.filter((c) => !isExcludedCountry(c.iso3166_1, c.name));
     });
   },
 
   getLanguages(limit = 60): Promise<LanguageSummary[]> {
-    return cacheService.dedupe(`languages:${limit}`, 10 * 60_000, async () => {
+    return cacheService.dedupePersistent(`languages:${limit}`, 30 * 60_000, async () => {
       const res = await fetchJson<{ languages: LanguageSummary[] }>(`/languages?limit=${limit}`);
       return res.languages;
     });
   },
 
   getTags(limit = 40): Promise<TagSummary[]> {
-    return cacheService.dedupe(`tags:${limit}`, 10 * 60_000, async () => {
+    return cacheService.dedupePersistent(`tags:${limit}`, 30 * 60_000, async () => {
       const res = await fetchJson<{ tags: TagSummary[] }>(`/tags?limit=${limit}`);
       return res.tags;
     });
   },
 
   getTrendingStations(limit = 24): Promise<Station[]> {
-    return cacheService.dedupe(`trending:${limit}`, 3 * 60_000, async () => {
+    return cacheService.dedupePersistent(`trending:${limit}`, 5 * 60_000, async () => {
       const res = await fetchJson<{ stations: Station[] }>(`/stations/trending?limit=${limit}`);
-      return res.stations;
+      return res.stations.filter((s) => !isExcludedCountry(s.countryCode, s.country));
     });
   },
 
   getGeoMarkers(limit = 3500): Promise<GeoStationMarker[]> {
-    return cacheService.dedupe(`geo:${limit}`, 5 * 60_000, async () => {
+    return cacheService.dedupePersistent(`geo:${limit}`, 10 * 60_000, async () => {
       const res = await fetchJson<{ markers: GeoStationMarker[] }>(`/stations/geo?limit=${limit}`);
-      return res.markers;
+      return res.markers.filter((m) => !isExcludedCountry(m.countryCode, m.country));
     });
   },
 
@@ -104,9 +116,68 @@ export const radioBrowserService = {
     if (options.has_geo_info !== undefined) params.set('has_geo_info', String(options.has_geo_info));
 
     const qs = params.toString();
-    return cacheService.dedupe(`search:${qs}`, 90_000, () =>
-      fetchJson<SearchStationsResult>(`/stations/search?${qs}`),
-    );
+    return cacheService.dedupePersistent(`search:${qs}`, 3 * 60_000, async () => {
+      const res = await fetchJson<SearchStationsResult>(`/stations/search?${qs}`);
+      return {
+        ...res,
+        stations: res.stations.filter((s) => !isExcludedCountry(s.countryCode, s.country)),
+      };
+    });
+  },
+
+  async getSimilarStations(station: Station, limit = 10): Promise<Station[]> {
+    const cacheKey = `similar:${station.stationuuid}:${limit}`;
+    return cacheService.dedupe(cacheKey, 5 * 60_000, async () => {
+      const primaryTag = station.tags.find((t) => t.trim().length > 1) ?? '';
+      const collected = new Map<string, Station>();
+
+      const addMatches = (list: Station[]) => {
+        for (const s of list) {
+          if (s.stationuuid === station.stationuuid) continue;
+          if (isExcludedCountry(s.countryCode, s.country)) continue;
+          if (!collected.has(s.stationuuid)) {
+            collected.set(s.stationuuid, s);
+          }
+          if (collected.size >= limit) break;
+        }
+      };
+
+      const promises: Promise<SearchStationsResult>[] = [];
+      if (primaryTag) {
+        promises.push(
+          this.searchStations({
+            tag: primaryTag,
+            limit: limit + 4,
+            order: 'clickcount',
+            reverse: true,
+          }),
+        );
+      }
+      if (station.countryCode && !isExcludedCountry(station.countryCode, station.country)) {
+        promises.push(
+          this.searchStations({
+            countrycode: station.countryCode,
+            limit: limit + 4,
+            order: 'clickcount',
+            reverse: true,
+          }),
+        );
+      }
+
+      if (promises.length > 0) {
+        const results = await Promise.allSettled(promises);
+        for (const r of results) {
+          if (r.status === 'fulfilled') addMatches(r.value.stations);
+        }
+      }
+
+      if (collected.size < Math.min(limit, 5)) {
+        const trending = await this.getTrendingStations(limit + 6);
+        addMatches(trending);
+      }
+
+      return Array.from(collected.values()).slice(0, limit);
+    });
   },
 
   getStationByUuid(uuid: string): Promise<Station> {
@@ -119,6 +190,21 @@ export const radioBrowserService = {
   registerStationClick(uuid: string): Promise<{ ok: boolean }> {
     return fetchJson<{ ok: boolean }>(`/stations/${encodeURIComponent(uuid)}/click`, {
       method: 'POST',
+    });
+  },
+
+  getSessionCache(): Promise<SessionCacheState> {
+    return fetchJson<SessionCacheState>('/session/cache');
+  },
+
+  updateSessionCache(patch: {
+    lastCountryCode?: string;
+    recentQuery?: string;
+  }): Promise<SessionCacheState> {
+    return fetchJson<SessionCacheState>('/session/cache', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
     });
   },
 };

@@ -34,24 +34,30 @@ export function StationListItem({
 
   return (
     <div
-      className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition-all ${
+      className={`flex items-center justify-between gap-3 rounded-2xl border p-3 transition-all duration-200 ${
         isCurrent
-          ? 'border-cyan-400/45 bg-blue-950/45 shadow-[0_0_20px_rgba(34,211,238,0.09)]'
-          : 'border-slate-400/12 bg-[#0b132b]/65 hover:border-blue-400/30 hover:bg-[#101a3a]/80'
+          ? 'border-blue-500/35 bg-blue-50/45 shadow-[0_8px_24px_rgba(37,99,235,0.08)]'
+          : 'border-[#E8EDF3] bg-white/82 hover:border-blue-500/22 hover:bg-white hover:shadow-[0_10px_28px_rgba(23,27,38,0.06)]'
       }`}
     >
       <button
         type="button"
         onClick={() => onPlay(station)}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-blue-400"
+        className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-blue-600"
       >
         <div className="relative shrink-0">
-          <StationLogo src={station.favicon} name={station.name} size="sm" />
+          <StationLogo
+            src={station.favicon}
+            name={station.name}
+            countryCode={station.countryCode}
+            country={station.country}
+            size="sm"
+          />
           <span
-            className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[#050814] shadow-sm ${
+            className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-white shadow-sm ${
               isCurrent && isPlaying
-                ? 'bg-cyan-400 text-slate-950'
-                : 'bg-slate-100 text-slate-950'
+                ? 'bg-blue-600 text-white'
+                : 'bg-[#171B26] text-white'
             }`}
           >
             {isCurrent && isLoading ? (
@@ -65,8 +71,8 @@ export function StationListItem({
         </div>
 
         <div className="min-w-0 flex-1">
-          <h4 className="truncate text-sm font-semibold text-white">{station.name}</h4>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-400 tabular-nums">
+          <h4 className="truncate text-sm font-semibold text-[#171B26]">{station.name}</h4>
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[#8490A0] tabular-nums">
             <CountryFlag code={station.countryCode} label={station.country} size="xs" />
             <span className="truncate">{details.join(' · ')}</span>
           </p>
@@ -77,10 +83,10 @@ export function StationListItem({
         type="button"
         onClick={() => onToggleFavorite(station)}
         aria-label={isFavorite ? 'Remove favorite' : 'Add favorite'}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-blue-400 ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
           isFavorite
-            ? 'bg-blue-500/20 text-cyan-300'
-            : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+            ? 'bg-blue-50 text-blue-600'
+            : 'text-[#8490A0] hover:bg-[#F1F5F9] hover:text-[#171B26]'
         }`}
       >
         <Heart className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />

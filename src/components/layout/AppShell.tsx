@@ -1,14 +1,16 @@
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar.tsx';
 import { PersistentPlayer } from '../player/PersistentPlayer.tsx';
+import { AndroidDownloadBanner } from '../android/AndroidDownloadBanner.tsx';
 
 export function AppShell() {
   return (
-    <div className="min-h-screen bg-transparent text-slate-100">
+    <div className="min-h-screen bg-transparent text-[#171B26]">
       <Navbar />
-      <main className="pb-28">
+      <main className="ww-page-enter pb-44">
         <Outlet />
       </main>
+      <AndroidDownloadBanner />
       <PersistentPlayer />
     </div>
   );
