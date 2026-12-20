@@ -9,16 +9,30 @@ import {
   Smartphone,
   X,
 } from 'lucide-react';
-import { ANDROID_APP_CONFIG, isApkDownloadReady } from '../../config/androidApp.ts';
+import { ANDROID_APP_CONFIG } from '../../config/androidApp.ts';
 import { useAudioPlayer } from '../../hooks/useAudioPlayer.ts';
-import { isNativeAndroid } from '../../services/nativePlatformService.ts';
+import {
+  isAppAlreadyInstalled,
+  markApkDownloaded,
+  markAppInstalled,
+} from '../../services/nativePlatformService.ts';
 
 const DISMISS_STORAGE_KEY = 'ww_android_cta_dismissed_v1';
 const GITHUB_RELEASES_URL = 'https://github.com/zroussama/Worldwave-/releases';
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+interface RemoteAppVersion {
+  versionName?: string;
+  minAndroidVersion?: string;
+  packageId?: string;
+  apkReady?: boolean;
+  apkDownloadUrl?: string | null;
+  apkSha256?: string | null;
 }
 
 function AndroidIcon({ className = 'h-4 w-4' }: { className?: string }) {
@@ -31,7 +45,8 @@ function AndroidIcon({ className = 'h-4 w-4' }: { className?: string }) {
 
 export function AndroidDownloadBanner() {
   const player = useAudioPlayer();
-  const [dismissed, setDismissed] = useState<boolean>(() => {
+  const [hidden, setHidden] = useState<boolean>(() => {
+    if (isAppAlreadyInstalled()) return true;
     try {
       return localStorage.getItem(DISMISS_STORAGE_KEY) === '1';
     } catch {
@@ -40,16 +55,37 @@ export function AndroidDownloadBanner() {
   });
   const [modalOpen, setModalOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState(false);
+  const [remoteInfo, setRemoteInfo] = useState<RemoteAppVersion | null>(null);
+
+  // Sync live APK release availability from backend API (non-blocking)
+  useEffect(() => {
+    if (hidden) return;
+    let cancelled = false;
+    fetch(`${API_BASE}/app/version`, { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? (res.json() as Promise<RemoteAppVersion>) : null))
+      .then((data) => {
+        if (!cancelled && data) setRemoteInfo(data);
+      })
+      .catch(() => {
+        // Fallback gracefully to static ANDROID_APP_CONFIG
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hidden]);
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
+      if (!isAppAlreadyInstalled()) {
+        setInstallPrompt(e as BeforeInstallPromptEvent);
+      }
     };
     const onInstalled = () => {
-      setInstalled(true);
+      markAppInstalled();
       setInstallPrompt(null);
+      setModalOpen(false);
+      setHidden(true);
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
@@ -68,21 +104,28 @@ export function AndroidDownloadBanner() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modalOpen]);
 
-  // Never show website APK download banner inside the installed Android app
-  if (isNativeAndroid() || dismissed) {
+  // Never show download banner if installed (native Android, PWA standalone, already downloaded) or dismissed
+  if (hidden || isAppAlreadyInstalled()) {
     return null;
   }
 
-  const apkReady = isApkDownloadReady();
-  const hasActivePlayer = player.currentStation !== null;
+  const apkDownloadUrl =
+    remoteInfo?.apkReady && remoteInfo.apkDownloadUrl && remoteInfo.apkDownloadUrl.startsWith('https://')
+      ? remoteInfo.apkDownloadUrl
+      : ANDROID_APP_CONFIG.apkDownloadUrl;
+  const apkReady = Boolean(apkDownloadUrl);
+  const versionName = remoteInfo?.versionName || ANDROID_APP_CONFIG.versionName;
+  const minAndroidVersion = remoteInfo?.minAndroidVersion || ANDROID_APP_CONFIG.minAndroidVersion;
+  const packageId = remoteInfo?.packageId || ANDROID_APP_CONFIG.packageId;
+  const apkSha256 = remoteInfo?.apkSha256 || ANDROID_APP_CONFIG.apkSha256;
 
-  // Position cleanly above PersistentPlayer bar without ever overlapping it
+  const hasActivePlayer = player.currentStation !== null;
   const bottomOffsetClass = hasActivePlayer
     ? 'bottom-[calc(6.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(6.85rem+env(safe-area-inset-bottom))]'
     : 'bottom-[calc(4.9rem+env(safe-area-inset-bottom))]';
 
   const handleDismiss = () => {
-    setDismissed(true);
+    setHidden(true);
     try {
       localStorage.setItem(DISMISS_STORAGE_KEY, '1');
     } catch {
@@ -90,12 +133,20 @@ export function AndroidDownloadBanner() {
     }
   };
 
+  const handleApkDownloadClick = () => {
+    markApkDownloaded();
+    setModalOpen(false);
+    setHidden(true);
+  };
+
   const handleInstallWebApp = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
     if (choice.outcome === 'accepted') {
-      setInstalled(true);
+      markAppInstalled();
+      setModalOpen(false);
+      setHidden(true);
     }
     setInstallPrompt(null);
   };
@@ -106,9 +157,9 @@ export function AndroidDownloadBanner() {
         aria-label="Download WorldWave for Android"
         className={`pointer-events-none fixed left-3 right-3 z-40 mx-auto max-w-7xl transition-all duration-300 sm:left-6 sm:right-6 ${bottomOffsetClass}`}
       >
-        <div className="ww-cta-enter pointer-events-auto ml-auto flex max-w-xl items-center justify-between gap-3 rounded-[22px] border border-white/95 bg-white/84 p-2.5 pl-3 shadow-[0_20px_54px_rgba(23,27,38,0.12),0_4px_14px_rgba(23,27,38,0.05),inset_0_1px_0_rgba(255,255,255,0.94)] backdrop-blur-2xl sm:gap-4 sm:p-3 sm:pl-3.5">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[14px] border border-[#E8EDF3] bg-white shadow-[0_6px_18px_rgba(23,27,38,0.08)] sm:h-12 sm:w-12">
+        <div className="ww-cta-enter pointer-events-auto ml-auto flex max-w-xl items-center justify-between gap-2.5 rounded-[22px] border border-white/95 bg-white/86 p-2.5 pl-3 shadow-[0_20px_54px_rgba(23,27,38,0.12),0_4px_14px_rgba(23,27,38,0.05),inset_0_1px_0_rgba(255,255,255,0.94)] backdrop-blur-2xl sm:gap-4 sm:p-3 sm:pl-3.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[13px] border border-[#E8EDF3] bg-white shadow-[0_6px_18px_rgba(23,27,38,0.08)] sm:h-12 sm:w-12 sm:rounded-[14px]">
               <img
                 src="/worldwave-icon.jpg"
                 alt="WorldWave Android app icon"
@@ -126,12 +177,13 @@ export function AndroidDownloadBanner() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {apkReady && ANDROID_APP_CONFIG.apkDownloadUrl ? (
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {apkReady && apkDownloadUrl ? (
               <a
-                href={ANDROID_APP_CONFIG.apkDownloadUrl}
+                href={apkDownloadUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleApkDownloadClick}
                 className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-blue-600 to-blue-500 px-3.5 text-xs font-semibold text-white shadow-[0_8px_22px_rgba(37,99,235,0.3)] transition-all hover:from-blue-700 hover:to-blue-600 active:scale-95 sm:h-10 sm:px-4"
               >
                 <AndroidIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -218,7 +270,7 @@ export function AndroidDownloadBanner() {
                   Version
                 </p>
                 <p className="mt-0.5 text-xs font-semibold text-[#171B26]">
-                  v{ANDROID_APP_CONFIG.versionName}
+                  v{versionName}
                 </p>
               </div>
               <div className="border-x border-[#E8EDF3]">
@@ -226,7 +278,7 @@ export function AndroidDownloadBanner() {
                   Requires
                 </p>
                 <p className="mt-0.5 text-xs font-semibold text-[#171B26]">
-                  {ANDROID_APP_CONFIG.minAndroidVersion}
+                  {minAndroidVersion}
                 </p>
               </div>
               <div>
@@ -253,43 +305,39 @@ export function AndroidDownloadBanner() {
                 <span>
                   Package ID:{' '}
                   <span className="font-mono text-[11px] text-[#8490A0]">
-                    {ANDROID_APP_CONFIG.packageId}
+                    {packageId}
                   </span>
                 </span>
               </li>
             </ul>
 
-            {apkReady && ANDROID_APP_CONFIG.apkDownloadUrl ? (
+            {apkReady && apkDownloadUrl ? (
               <div className="mt-6 space-y-3">
                 <a
-                  href={ANDROID_APP_CONFIG.apkDownloadUrl}
+                  href={apkDownloadUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={handleApkDownloadClick}
                   className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(37,99,235,0.34)] transition-all hover:from-blue-700 hover:to-blue-600 active:scale-[0.98]"
                 >
                   <Download className="h-4 w-4" />
-                  Download APK (v{ANDROID_APP_CONFIG.versionName})
+                  Download APK (v{versionName})
                   <ExternalLink className="h-3.5 w-3.5 opacity-80" />
                 </a>
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>Served over verified HTTPS</span>
                 </p>
-                {ANDROID_APP_CONFIG.apkSha256 && (
+                {apkSha256 && (
                   <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-2.5 text-[10px] text-[#8490A0]">
                     <p className="font-semibold uppercase tracking-wider text-[#171B26]">SHA-256</p>
-                    <p className="mt-1 break-all font-mono">{ANDROID_APP_CONFIG.apkSha256}</p>
+                    <p className="mt-1 break-all font-mono">{apkSha256}</p>
                   </div>
                 )}
               </div>
             ) : (
               <div className="mt-6 space-y-3">
-                {installed ? (
-                  <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-4 w-4" />
-                    WorldWave is installed on your device.
-                  </div>
-                ) : installPrompt ? (
+                {installPrompt ? (
                   <button
                     type="button"
                     onClick={() => void handleInstallWebApp()}
@@ -319,10 +367,6 @@ export function AndroidDownloadBanner() {
                   Signed APK Releases on GitHub
                   <ExternalLink className="h-3 w-3 text-[#8490A0]" />
                 </a>
-
-                <p className="text-center text-[11px] text-[#8490A0]">
-                  The direct signed APK download activates automatically once the release is published.
-                </p>
               </div>
             )}
           </div>

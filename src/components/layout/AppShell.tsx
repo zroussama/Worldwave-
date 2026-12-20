@@ -11,7 +11,7 @@ export function AppShell() {
   return (
     <div className="min-h-screen bg-transparent text-[#171B26]">
       <Navbar />
-      <main className="ww-page-enter pb-44">
+      <main className="ww-page-enter pb-52 sm:pb-44">
         <Outlet />
         <SiteFooter />
       </main>

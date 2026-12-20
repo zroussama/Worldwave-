@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { serverConfig } from '../config.ts';
 import { radioBrowserService } from '../services/radioBrowserService.ts';
 import { radioStreamService } from '../services/radioStreamService.ts';
 import { cacheService } from '../services/cacheService.ts';
@@ -60,11 +61,38 @@ const searchQuerySchema = z.object({
 
 const uuidSchema = z.string().uuid();
 
+apiRouter.get('/', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json({
+    name: 'WorldWave API',
+    version: serverConfig.apiVersion,
+    status: 'ok',
+    endpoints: {
+      health: 'GET /api/health',
+      meta: 'GET /api/meta',
+      appVersion: 'GET /api/app/version',
+      sessionCache: 'GET|POST /api/session/cache',
+      countries: 'GET /api/countries',
+      languages: 'GET /api/languages?limit=80',
+      tags: 'GET /api/tags?limit=60',
+      trendingStations: 'GET /api/stations/trending?limit=24',
+      geoMarkers: 'GET /api/stations/geo?limit=3500',
+      searchStations: 'GET /api/stations/search?name=&countrycode=&language=&tag=&limit=30',
+      stationById: 'GET /api/stations/:uuid',
+      registerClick: 'POST /api/stations/:uuid/click',
+      streamProxy: 'GET /api/stream/proxy?url=...',
+      reportIssue: 'POST /api/report',
+      reportsSummary: 'GET /api/reports/summary',
+    },
+  });
+});
+
 apiRouter.get('/health', async (_req, res) => {
   try {
     await radioBrowserService.discoverServers();
     res.json({
       status: 'ok',
+      version: serverConfig.apiVersion,
       mirrorsDiscovered: radioBrowserService.getDiscoveredServerCount(),
       cache: cacheService.stats(),
       sessions: sessionCacheService.stats(),
@@ -76,6 +104,42 @@ apiRouter.get('/health', async (_req, res) => {
       error: err instanceof Error ? err.message : 'Discovery failed',
     });
   }
+});
+
+apiRouter.get('/meta', async (_req, res, next) => {
+  try {
+    const countries = await radioBrowserService.getCountries();
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    res.json({
+      name: 'WorldWave',
+      apiVersion: serverConfig.apiVersion,
+      countryCount: countries.length,
+      mirrorsDiscovered: radioBrowserService.getDiscoveredServerCount(),
+      uptimeSeconds: Math.round(process.uptime()),
+      cache: cacheService.stats(),
+      sessions: sessionCacheService.stats(),
+      androidApkReady: serverConfig.android.apkDownloadUrl !== null,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get('/app/version', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
+  res.json({
+    platform: 'android',
+    appName: serverConfig.android.appName,
+    packageId: serverConfig.android.packageId,
+    versionName: serverConfig.android.versionName,
+    versionCode: serverConfig.android.versionCode,
+    minAndroidVersion: serverConfig.android.minAndroidVersion,
+    apkReady: serverConfig.android.apkDownloadUrl !== null,
+    apkDownloadUrl: serverConfig.android.apkDownloadUrl,
+    apkSha256: serverConfig.android.apkSha256,
+    updatedAt: new Date().toISOString(),
+  });
 });
 
 apiRouter.get('/session/cache', (req, res) => {
@@ -275,5 +339,24 @@ apiRouter.post('/report', (req, res) => {
     ok: true,
     reportId: entry.id,
     createdAt: entry.createdAt,
+  });
+});
+
+apiRouter.get('/reports/summary', (_req, res) => {
+  const byCategory: Record<string, number> = {
+    stream: 0,
+    station_info: 0,
+    bug: 0,
+    suggestion: 0,
+  };
+  for (const r of recentReports) {
+    byCategory[r.category] = (byCategory[r.category] ?? 0) + 1;
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    total: recentReports.length,
+    maxRetained: MAX_REPORTS,
+    byCategory,
+    latestAt: recentReports[0]?.createdAt ?? null,
   });
 });

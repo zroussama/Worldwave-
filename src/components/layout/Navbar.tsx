@@ -6,6 +6,8 @@ const NAV_ITEMS = [
   { to: '/', label: 'Discover' },
   { to: '/explore', label: 'Explore' },
   { to: '/countries', label: 'Countries' },
+  { to: '/genres', label: 'Genres' },
+  { to: '/guides', label: 'Guides' },
   { to: '/favorites', label: 'Favorites' },
   { to: '/history', label: 'History' },
 ] as const;
@@ -26,13 +28,13 @@ export function Navbar() {
 
   return (
     <header className="glass-nav safe-top-pad sticky top-0 z-40">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-3 px-3.5 sm:h-16 sm:gap-6 sm:px-6 lg:px-8">
         {/* Brand wordmark */}
         <NavLink
           to="/"
-          className="group inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-blue-600 sm:gap-2.5"
         >
-          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-[#E8EDF3] bg-white shadow-[0_6px_18px_rgba(23,27,38,0.08)] transition-transform duration-200 group-hover:scale-105">
+          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-[#E8EDF3] bg-white shadow-[0_6px_18px_rgba(23,27,38,0.08)] transition-transform duration-200 group-hover:scale-105 sm:h-9 sm:w-9">
             <img
               src="/worldwave-icon.jpg"
               alt="WorldWave logo"
@@ -40,18 +42,18 @@ export function Navbar() {
             />
           </span>
           <span className="flex flex-col leading-none">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-[#8490A0]">
+            <span className="text-[8px] font-semibold uppercase tracking-[0.28em] text-[#8490A0] sm:text-[9px]">
               World
             </span>
-            <span className="text-[15px] font-bold tracking-[0.04em] text-[#171B26]">
+            <span className="text-[14px] font-bold tracking-[0.04em] text-[#171B26] sm:text-[15px]">
               Wave
             </span>
           </span>
         </NavLink>
 
-        {/* Navigation links */}
-        <nav aria-label="Main navigation" className="hidden items-center gap-7 md:flex">
-          {NAV_ITEMS.map(({ to, label }) => (
+        {/* Desktop navigation links */}
+        <nav aria-label="Main navigation" className="hidden items-center gap-5 lg:flex lg:gap-6">
+          {NAV_ITEMS.filter((item) => item.to !== '/guides').map(({ to, label }) => (
             <NavLink
               key={to}
               to={to}
@@ -76,24 +78,27 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Global station search */}
-        <form onSubmit={handleQuickSearch} className="relative w-44 shrink-0 sm:w-60">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8490A0]" />
+        {/* Global station search — flexible on narrow phones */}
+        <form
+          onSubmit={handleQuickSearch}
+          className="relative min-w-0 max-w-[210px] flex-1 sm:w-56 sm:flex-none lg:w-60"
+        >
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8490A0]" />
           <input
             type="search"
             value={quickQuery}
             onChange={(e) => setQuickQuery(e.target.value)}
-            placeholder="Search stations"
+            placeholder="Search radio…"
             aria-label="Search radio stations"
-            className="glass-input w-full rounded-full py-1.5 pl-9 pr-3.5 text-sm placeholder:text-[#8490A0]"
+            className="glass-input h-9 w-full rounded-full pl-9 pr-3 text-[13px] placeholder:text-[#8490A0] sm:text-sm"
           />
         </form>
       </div>
 
-      {/* Compact mobile nav bar */}
+      {/* Tablet & Mobile horizontal pill navigation with generous tap targets */}
       <nav
         aria-label="Mobile navigation"
-        className="flex items-center justify-between gap-3 overflow-x-auto border-t border-[#E8EDF3]/80 bg-white/80 px-4 py-2.5 md:hidden"
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-[#E8EDF3]/80 bg-white/82 px-3 py-2 lg:hidden sm:justify-center sm:px-6"
       >
         {NAV_ITEMS.map(({ to, label }) => (
           <NavLink
@@ -101,8 +106,10 @@ export function Navbar() {
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `shrink-0 whitespace-nowrap text-xs font-semibold transition-colors ${
-                isActive ? 'text-blue-600' : 'text-[#8490A0] hover:text-[#171B26]'
+              `inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)]'
+                  : 'text-[#8490A0] hover:bg-[#F1F5F9] hover:text-[#171B26]'
               }`
             }
           >

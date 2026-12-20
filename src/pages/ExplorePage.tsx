@@ -194,13 +194,13 @@ export function ExplorePage() {
   const selectedTotalCount = selectedCountryCode ? countryCounts[selectedCountryCode] : undefined;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#171B26] sm:text-3xl">
             Explore Interactive Earth
           </h1>
-          <p className="mt-1 text-sm text-[#8490A0] tabular-nums">
+          <p className="mt-1 text-xs text-[#8490A0] tabular-nums sm:text-sm">
             {loadingMarkers
               ? 'Mapping live broadcast coordinates…'
               : `${markers.length.toLocaleString()} live stations pinned across ${countries.length} countries`}
@@ -209,11 +209,11 @@ export function ExplorePage() {
 
         {/* View & lighting controls */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-1 shadow-sm">
+          <div className="flex flex-1 items-center gap-1 rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-1 shadow-sm sm:flex-none">
             <button
               type="button"
               onClick={() => setGlobeViewMode('3d')}
-              className={`whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:flex-none sm:px-3.5 sm:py-1.5 ${
                 globeViewMode === '3d'
                   ? 'bg-white text-[#171B26] shadow-sm'
                   : 'text-[#8490A0] hover:text-[#171B26]'
@@ -224,7 +224,7 @@ export function ExplorePage() {
             <button
               type="button"
               onClick={() => setGlobeViewMode('dotted')}
-              className={`whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:flex-none sm:px-3.5 sm:py-1.5 ${
                 globeViewMode === 'dotted'
                   ? 'bg-white text-[#171B26] shadow-sm'
                   : 'text-[#8490A0] hover:text-[#171B26]'
@@ -234,11 +234,11 @@ export function ExplorePage() {
             </button>
           </div>
 
-          <div className="flex items-center gap-1 rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-1 shadow-sm">
+          <div className="flex flex-1 items-center gap-1 rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-1 shadow-sm sm:flex-none">
             <button
               type="button"
               onClick={() => setDayNightMode('studio')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:flex-none sm:px-3.5 sm:py-1.5 ${
                 dayNightMode === 'studio'
                   ? 'bg-white text-[#171B26] shadow-sm'
                   : 'text-[#8490A0] hover:text-[#171B26]'
@@ -250,14 +250,14 @@ export function ExplorePage() {
             <button
               type="button"
               onClick={() => setDayNightMode('realtime')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:flex-none sm:px-3.5 sm:py-1.5 ${
                 dayNightMode === 'realtime'
                   ? 'bg-white text-[#171B26] shadow-sm'
                   : 'text-[#8490A0] hover:text-[#171B26]'
               }`}
             >
               <Moon className="h-3.5 w-3.5" />
-              UTC Day/Night
+              Day/Night
             </button>
           </div>
         </div>
@@ -273,8 +273,8 @@ export function ExplorePage() {
       )}
 
       <div className="grid items-stretch gap-5 lg:grid-cols-12">
-        {/* Globe Viewport floating on white */}
-        <div className="h-[520px] lg:col-span-8 lg:h-[640px]">
+        {/* Globe Viewport floating on white — comfortable height on mobile */}
+        <div className="h-[380px] sm:h-[520px] lg:col-span-8 lg:h-[640px]">
           <Suspense
             fallback={
               <div className="flex h-full w-full flex-col items-center justify-center rounded-[28px] border border-[#E8EDF3] bg-[#F8FAFC] text-sm text-[#8490A0]">

@@ -154,25 +154,25 @@ export function DiscoverPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:space-y-14 sm:px-6 sm:py-12 lg:px-8">
       {/* Luxury White Hero */}
-      <section className="space-y-8 border-b border-[#E8EDF3] pb-12">
-        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+      <section className="space-y-6 border-b border-[#E8EDF3] pb-8 sm:space-y-8 sm:pb-12">
+        <div className="flex flex-col justify-between gap-6 sm:gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <h1 className="text-balance text-4xl font-bold tracking-tight text-[#171B26] sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
+            <h1 className="text-balance text-3xl font-bold tracking-tight text-[#171B26] sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
               A living planet{' '}
               <span className="bg-gradient-to-r from-blue-600 via-cyan-600 to-violet-600 bg-clip-text text-transparent">
                 of sound.
               </span>
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#8490A0]">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#8490A0] sm:mt-4 sm:text-base">
               One planet. Thousands of voices. Stream live public radio stations from every continent, explore broadcasts on a realistic interactive Earth, and save the stations that move you.
             </p>
           </div>
 
           <Link
             to="/explore"
-            className="inline-flex shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#171B26] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(23,27,38,0.16)] transition-all hover:scale-[1.02] hover:bg-blue-600 hover:shadow-[0_14px_34px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#171B26] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(23,27,38,0.16)] transition-all hover:scale-[1.02] hover:bg-blue-600 hover:shadow-[0_14px_34px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto"
           >
             <Globe2 className="h-4 w-4" />
             Explore Interactive Earth
@@ -227,9 +227,9 @@ export function DiscoverPage() {
           </div>
         </div>
 
-        {/* Genre Filter Controls */}
+        {/* Genre Filter Controls — swipeable single row on mobile */}
         {tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             {tags.slice(0, 10).map((tag) => {
               const active = selectedTag === tag.name;
               return (
@@ -237,7 +237,7 @@ export function DiscoverPage() {
                   key={tag.name}
                   type="button"
                   onClick={() => setSelectedTag(active ? '' : tag.name)}
-                  className={`shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${
+                  className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-all ${
                     active
                       ? 'border-blue-600 bg-blue-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.24)]'
                       : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#171B26] hover:border-blue-500/30 hover:bg-white'

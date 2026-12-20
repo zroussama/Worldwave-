@@ -215,8 +215,8 @@ export function PersistentPlayer() {
       aria-label="Similar station suggestions"
       className={`pointer-events-auto overflow-hidden rounded-[24px] border border-white/95 bg-white/92 shadow-[0_24px_64px_rgba(23,27,38,0.16),0_4px_16px_rgba(23,27,38,0.06)] backdrop-blur-3xl ${
         isFullscreen
-          ? 'fixed bottom-6 right-6 z-[80] w-[calc(100%-3rem)] max-w-sm max-h-[68vh] flex flex-col'
-          : 'mb-3 ml-auto w-full max-w-md max-h-[55vh] flex flex-col'
+          ? 'fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 z-[80] flex max-h-[62vh] flex-col sm:bottom-6 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm sm:max-h-[68vh]'
+          : 'mb-3 ml-auto flex max-h-[52vh] w-full flex-col sm:max-w-md sm:max-h-[55vh]'
       }`}
     >
       <div className="flex items-center justify-between border-b border-[#E8EDF3] px-4 py-3.5">
@@ -350,7 +350,7 @@ export function PersistentPlayer() {
           role="dialog"
           aria-modal="true"
           aria-label={`Full-screen player for ${station.name}`}
-          className="fixed inset-0 z-[70] flex flex-col justify-between overflow-y-auto bg-white/92 px-6 py-6 backdrop-blur-3xl sm:px-10 sm:py-8"
+          className="fixed inset-0 z-[70] flex flex-col justify-between overflow-y-auto bg-white/94 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] backdrop-blur-3xl sm:px-10 sm:py-8"
         >
           <div
             className="pointer-events-none fixed inset-0 -z-10"
@@ -591,15 +591,15 @@ export function PersistentPlayer() {
           aria-label="Audio player"
           className="pointer-events-auto rounded-[22px] border border-white/95 bg-white/84 shadow-[0_20px_60px_rgba(23,27,38,0.12),0_4px_16px_rgba(23,27,38,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl"
         >
-          <div className="flex min-h-[76px] items-center justify-between gap-2.5 px-3.5 py-2.5 sm:gap-3 sm:px-5">
-            {/* Station Artwork & Metadata */}
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setExpanded(true)}
-                aria-label="Open full-screen listening mode"
-                className="group relative shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600"
-              >
+          <div className="flex min-h-[72px] items-center justify-between gap-2 px-3 py-2 sm:min-h-[76px] sm:gap-3 sm:px-5 sm:py-2.5">
+            {/* Station Artwork & Metadata — tapping opens full-screen player on mobile & desktop */}
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              aria-label="Open full-screen listening mode"
+              className="group flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-blue-600 sm:gap-3"
+            >
+              <div className="relative shrink-0 rounded-xl">
                 <StationLogo
                   src={station.favicon}
                   name={station.name}
@@ -607,19 +607,19 @@ export function PersistentPlayer() {
                   country={station.country}
                   size="sm"
                 />
-                <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-[#171B26]/45 opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="absolute inset-0 hidden items-center justify-center rounded-xl bg-[#171B26]/45 opacity-0 transition-opacity group-hover:opacity-100 sm:flex">
                   <Maximize2 className="h-3.5 w-3.5 text-white" />
                 </span>
-              </button>
+              </div>
 
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-semibold text-[#171B26]">{station.name}</p>
+                  <p className="truncate text-[13px] font-semibold text-[#171B26] sm:text-sm">{station.name}</p>
                   <div className="hidden shrink-0 lg:flex">
                     <AudioWaveform playing={isPlaying} variant="compact" />
                   </div>
                 </div>
-                <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[#8490A0]">
+                <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#8490A0] sm:text-xs">
                   <CountryFlag code={station.countryCode} label={station.country} size="xs" />
                   <span className="truncate">{subtitleParts.join(' · ')}</span>
                 </p>
@@ -630,7 +630,7 @@ export function PersistentPlayer() {
                   </p>
                 )}
               </div>
-            </div>
+            </button>
 
             {/* Transport Controls */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -771,7 +771,7 @@ export function PersistentPlayer() {
                 type="button"
                 onClick={() => setExpanded(true)}
                 aria-label="Expand full-screen player"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#8490A0] transition-colors hover:bg-[#F1F5F9] hover:text-[#171B26] focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#8490A0] transition-colors hover:bg-[#F1F5F9] hover:text-[#171B26] focus-visible:outline-2 focus-visible:outline-blue-600 sm:flex"
               >
                 <Maximize2 className="h-4 w-4" />
               </button>
