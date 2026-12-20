@@ -81,9 +81,15 @@ export function SiteFooter() {
           stationUuid: activeStation?.stationuuid,
         }),
       });
+      const isJson = (response.headers.get('content-type') || '').toLowerCase().includes('json');
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        const body = isJson
+          ? ((await response.json().catch(() => ({}))) as { error?: string })
+          : {};
         throw new Error(body.error ?? 'Could not submit report right now.');
+      }
+      if (!isJson) {
+        throw new Error('Report service is not available on this host.');
       }
       const data = (await response.json()) as { reportId?: string };
       setSubmittedId(data.reportId ?? 'received');

@@ -62,7 +62,12 @@ export function AndroidDownloadBanner() {
     if (hidden) return;
     let cancelled = false;
     fetch(`${API_BASE}/app/version`, { headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? (res.json() as Promise<RemoteAppVersion>) : null))
+      .then((res) => {
+        const contentType = res.headers.get('content-type') || '';
+        return res.ok && contentType.toLowerCase().includes('json')
+          ? (res.json() as Promise<RemoteAppVersion>)
+          : null;
+      })
       .then((data) => {
         if (!cancelled && data) setRemoteInfo(data);
       })
