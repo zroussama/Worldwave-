@@ -166,16 +166,16 @@ export function DiscoverPage() {
               </span>
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#8490A0] sm:mt-4 sm:text-base">
-              One planet. Thousands of voices. Stream live public radio stations from every continent, explore broadcasts on a realistic interactive Earth, and save the stations that move you.
+              One planet. Thousands of voices. Stream live public radio stations from every continent, explore broadcasts on an interactive dotted radio globe, and save the stations that move you.
             </p>
           </div>
 
           <Link
             to="/explore"
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#171B26] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(23,27,38,0.16)] transition-all hover:scale-[1.02] hover:bg-blue-600 hover:shadow-[0_14px_34px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto"
+            className="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#171B26] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(23,27,38,0.16)] transition-all hover:scale-[1.02] hover:bg-blue-600 hover:shadow-[0_14px_34px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto"
           >
             <Globe2 className="h-4 w-4" />
-            Explore Interactive Earth
+            Explore Radio Globe
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -190,7 +190,7 @@ export function DiscoverPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search stations (e.g. FIP, BBC, Jazz24, NHK)..."
               aria-label="Search stations by name"
-              className="glass-input w-full rounded-2xl py-3 pl-11 pr-4 text-sm placeholder:text-[#8490A0]"
+              className="glass-input w-full rounded-2xl py-3 pl-11 pr-4 text-base placeholder:text-[#8490A0] sm:text-sm"
             />
           </div>
 
@@ -199,7 +199,7 @@ export function DiscoverPage() {
               value={selectedTag}
               onChange={(e) => setSelectedTag(e.target.value)}
               aria-label="Filter by genre"
-              className="glass-input w-full rounded-2xl px-3.5 py-3 text-sm text-[#171B26]"
+              className="glass-input w-full rounded-2xl px-3.5 py-3 text-base text-[#171B26] sm:text-sm"
             >
               <option value="">All genres</option>
               {tags.map((tag) => (
@@ -215,7 +215,7 @@ export function DiscoverPage() {
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
               aria-label="Filter by language"
-              className="glass-input w-full rounded-2xl px-3.5 py-3 text-sm text-[#171B26]"
+              className="glass-input w-full rounded-2xl px-3.5 py-3 text-base text-[#171B26] sm:text-sm"
             >
               <option value="">All languages</option>
               {languages.map((lang) => (
@@ -251,7 +251,7 @@ export function DiscoverPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="ml-2 whitespace-nowrap text-xs font-semibold text-blue-600 hover:underline"
+                className="inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap px-2 text-xs font-semibold text-blue-600 hover:underline"
               >
                 Reset filters
               </button>
@@ -389,7 +389,7 @@ export function DiscoverPage() {
 
           {/* Popular Countries */}
           <section className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xl font-semibold tracking-tight text-[#171B26]">
                 Popular countries
               </h2>
@@ -398,14 +398,14 @@ export function DiscoverPage() {
               </Link>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
               {countries.map((country) => {
                 const { region } = getCountryRegion(country.iso3166_1);
                 return (
                   <Link
                     key={country.iso3166_1}
                     to={`/countries/${country.iso3166_1}`}
-                    className="glass-card rounded-[20px] p-4"
+                    className="glass-card rounded-[20px] p-3.5 sm:p-4"
                   >
                     <CountryFlag code={country.iso3166_1} label={country.name} size="md" />
                     <p className="mt-3 truncate text-sm font-semibold text-[#171B26]">

@@ -159,27 +159,44 @@ export default function WireframeDottedGlobe({
     let lastClusterCalcMarkersLen = -1;
     let cachedClusters: MarkerCluster[] = [];
 
+    let lastWidth = 0;
+    let lastHeight = 0;
+    let lastDpr = 0;
+    let resizeRafId: number | null = null;
+
     const resizeCanvas = () => {
       const rect = container.getBoundingClientRect();
       const width = Math.max(280, Math.floor(rect.width));
       const height = Math.max(280, Math.floor(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      if (width === lastWidth && height === lastHeight && dpr === lastDpr) {
+        return false;
+      }
+
+      lastWidth = width;
+      lastHeight = height;
+      lastDpr = dpr;
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       dimsRef.current = { width, height };
       baseRadiusRef.current = Math.min(width, height) * 0.42;
+      return true;
     };
 
     resizeCanvas();
 
     const resizeObserver = new ResizeObserver(() => {
-      resizeCanvas();
-      render(performance.now());
+      if (resizeRafId !== null) return;
+      resizeRafId = window.requestAnimationFrame(() => {
+        resizeRafId = null;
+        if (resizeCanvas()) {
+          render(performance.now());
+        }
+      });
     });
     resizeObserver.observe(container);
 
@@ -813,6 +830,9 @@ export default function WireframeDottedGlobe({
     return () => {
       timer.stop();
       resizeObserver.disconnect();
+      if (resizeRafId !== null) {
+        window.cancelAnimationFrame(resizeRafId);
+      }
       if (idleResumeTimerRef.current !== null) {
         window.clearTimeout(idleResumeTimerRef.current);
       }

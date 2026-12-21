@@ -153,10 +153,10 @@ export function PersistentPlayer() {
 
   if (!currentStation) {
     return (
-      <div className="pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 mx-auto max-w-7xl">
-        <footer className="pointer-events-auto flex h-13 items-center justify-between rounded-2xl border border-white/90 bg-white/78 px-5 text-xs text-[#8490A0] shadow-[0_12px_36px_rgba(23,27,38,0.08)] backdrop-blur-2xl">
-          <span>Select any station to begin live streaming.</span>
-          <span className="hidden text-[#8490A0]/80 sm:inline">One planet. Thousands of voices.</span>
+      <div className="pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto max-w-7xl sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:left-6 sm:right-6">
+        <footer className="pointer-events-auto flex min-h-[48px] items-center justify-between gap-2 rounded-2xl border border-white/90 bg-white/82 px-4 py-2 text-xs text-[#8490A0] shadow-[0_12px_36px_rgba(23,27,38,0.08)] backdrop-blur-2xl sm:h-13 sm:px-5">
+          <span className="truncate">Select any station to begin live streaming.</span>
+          <span className="hidden shrink-0 text-[#8490A0]/80 sm:inline">One planet. Thousands of voices.</span>
         </footer>
       </div>
     );
@@ -350,7 +350,7 @@ export function PersistentPlayer() {
           role="dialog"
           aria-modal="true"
           aria-label={`Full-screen player for ${station.name}`}
-          className="fixed inset-0 z-[70] flex flex-col justify-between overflow-y-auto bg-white/94 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] backdrop-blur-3xl sm:px-10 sm:py-8"
+          className="fixed inset-0 z-[70] flex flex-col justify-between overflow-y-auto bg-white/94 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-3xl sm:px-10 sm:py-8"
         >
           <div
             className="pointer-events-none fixed inset-0 -z-10"
@@ -399,12 +399,12 @@ export function PersistentPlayer() {
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-2xl flex-col items-center py-8 text-center">
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-center py-4 text-center sm:py-8">
             <div className="relative">
               {isPlaying && (
-                <div className="pointer-events-none absolute -inset-5 rounded-[40px] bg-gradient-to-tr from-blue-500/20 via-cyan-400/18 to-violet-500/20 blur-2xl" />
+                <div className="pointer-events-none absolute -inset-4 rounded-[36px] bg-gradient-to-tr from-blue-500/20 via-cyan-400/18 to-violet-500/20 blur-2xl sm:-inset-5 sm:rounded-[40px]" />
               )}
-              <div className="relative rounded-[28px] shadow-[0_24px_64px_rgba(23,27,38,0.14)]">
+              <div className="relative rounded-[24px] shadow-[0_24px_64px_rgba(23,27,38,0.14)] sm:rounded-[28px]">
                 <StationLogo
                   src={station.favicon}
                   name={station.name}
@@ -415,7 +415,7 @@ export function PersistentPlayer() {
               </div>
             </div>
 
-            <h2 className="mt-8 text-balance text-2xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
+            <h2 className="mt-5 text-balance text-2xl font-bold tracking-tight text-[#171B26] sm:mt-8 sm:text-4xl">
               {station.name}
             </h2>
 
@@ -453,13 +453,13 @@ export function PersistentPlayer() {
             )}
           </div>
 
-          <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 pb-2">
-            <div className="flex items-center gap-6">
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 pb-2 sm:gap-6">
+            <div className="flex w-full max-w-sm items-center justify-center gap-2.5 sm:gap-6">
               <button
                 type="button"
                 onClick={() => toggleFavorite(station)}
                 aria-label={fav ? 'Remove from favorites' : 'Save to favorites'}
-                className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all ${
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-all sm:h-12 sm:w-12 ${
                   fav
                     ? 'border-blue-500/35 bg-blue-50 text-blue-600 shadow-sm'
                     : 'border-[#E8EDF3] bg-white/85 text-[#8490A0] hover:border-blue-500/25 hover:text-[#171B26]'
@@ -473,7 +473,7 @@ export function PersistentPlayer() {
                 disabled={!hasQueueNav}
                 onClick={() => void audioPlayerService.previous()}
                 aria-label="Previous station"
-                className="flex h-12 w-12 items-center justify-center rounded-full text-[#171B26] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-30"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#171B26] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-30 sm:h-12 sm:w-12"
               >
                 <SkipBack className="h-5 w-5" />
               </button>
@@ -482,14 +482,14 @@ export function PersistentPlayer() {
                 type="button"
                 onClick={() => void audioPlayerService.togglePlayPause()}
                 aria-label={isPlaying ? 'Pause playback' : 'Play station'}
-                className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 via-blue-500 to-violet-500 text-white shadow-[0_14px_38px_rgba(37,99,235,0.38)] transition-transform hover:scale-105 active:scale-95"
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 via-blue-500 to-violet-500 text-white shadow-[0_14px_38px_rgba(37,99,235,0.38)] transition-transform hover:scale-105 active:scale-95 sm:h-16 sm:w-16"
               >
                 {player.status === 'loading' ? (
-                  <Loader2 className="h-7 w-7 animate-spin" />
+                  <Loader2 className="h-6 w-6 animate-spin sm:h-7 sm:w-7" />
                 ) : isPlaying ? (
-                  <Pause className="h-7 w-7 fill-current" />
+                  <Pause className="h-6 w-6 fill-current sm:h-7 sm:w-7" />
                 ) : (
-                  <Play className="ml-0.5 h-7 w-7 fill-current" />
+                  <Play className="ml-0.5 h-6 w-6 fill-current sm:h-7 sm:w-7" />
                 )}
               </button>
 
@@ -498,7 +498,7 @@ export function PersistentPlayer() {
                 disabled={!hasQueueNav}
                 onClick={() => void audioPlayerService.next()}
                 aria-label="Next station"
-                className="flex h-12 w-12 items-center justify-center rounded-full text-[#171B26] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-30"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#171B26] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-30 sm:h-12 sm:w-12"
               >
                 <SkipForward className="h-5 w-5" />
               </button>
@@ -508,12 +508,12 @@ export function PersistentPlayer() {
                   type="button"
                   onClick={() => void audioPlayerService.retry()}
                   aria-label="Retry stream"
-                  className="flex h-12 w-12 items-center justify-center rounded-full border border-[#E8EDF3] bg-white text-[#171B26] shadow-sm hover:border-blue-500/35"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E8EDF3] bg-white text-[#171B26] shadow-sm hover:border-blue-500/35 sm:h-12 sm:w-12"
                 >
                   <RotateCw className="h-5 w-5" />
                 </button>
               ) : (
-                <div className="h-12 w-12" aria-hidden="true" />
+                <div className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" aria-hidden="true" />
               )}
             </div>
 
@@ -552,17 +552,17 @@ export function PersistentPlayer() {
       )}
 
       {/* Floating White Glassmorphism Bottom Player + Suggestions Drawer */}
-      <div className="pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto max-w-7xl sm:left-6 sm:right-6">
+      <div className="pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-2.5 right-2.5 z-50 mx-auto max-w-7xl sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:left-6 sm:right-6">
         {!expanded && showSimilar && renderSimilarPanel(false)}
 
         {/* Compact mobile volume popover */}
         {!expanded && showMobileVolume && (
-          <div className="pointer-events-auto mb-2.5 ml-auto flex w-56 items-center gap-2.5 rounded-2xl border border-white/95 bg-white/92 px-3.5 py-2.5 shadow-[0_14px_40px_rgba(23,27,38,0.16)] backdrop-blur-2xl sm:hidden">
+          <div className="pointer-events-auto mb-2.5 ml-auto flex w-full max-w-[230px] items-center gap-2.5 rounded-2xl border border-white/95 bg-white/94 px-3.5 py-2.5 shadow-[0_14px_40px_rgba(23,27,38,0.16)] backdrop-blur-2xl sm:hidden">
             <button
               type="button"
               onClick={() => audioPlayerService.toggleMute()}
               aria-label={player.muted ? 'Unmute audio' : 'Mute audio'}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#171B26]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#171B26]"
             >
               {player.muted || player.volume === 0 ? (
                 <VolumeX className="h-4 w-4" />
@@ -589,9 +589,9 @@ export function PersistentPlayer() {
 
         <footer
           aria-label="Audio player"
-          className="pointer-events-auto rounded-[22px] border border-white/95 bg-white/84 shadow-[0_20px_60px_rgba(23,27,38,0.12),0_4px_16px_rgba(23,27,38,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl"
+          className="pointer-events-auto rounded-[20px] border border-white/95 bg-white/86 shadow-[0_20px_60px_rgba(23,27,38,0.12),0_4px_16px_rgba(23,27,38,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-2xl sm:rounded-[22px]"
         >
-          <div className="flex min-h-[72px] items-center justify-between gap-2 px-3 py-2 sm:min-h-[76px] sm:gap-3 sm:px-5 sm:py-2.5">
+          <div className="flex min-h-[68px] items-center justify-between gap-1.5 px-2.5 py-2 sm:min-h-[76px] sm:gap-3 sm:px-5 sm:py-2.5">
             {/* Station Artwork & Metadata — tapping opens full-screen player on mobile & desktop */}
             <button
               type="button"

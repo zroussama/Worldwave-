@@ -58,15 +58,15 @@ export function GenresPage() {
 
   if (!slug) {
     return (
-      <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#8490A0]">
           <Link to="/" className="hover:text-[#171B26]">Home</Link>
           <ChevronRight className="h-3.5 w-3.5" />
           <span className="font-medium text-[#171B26]">Genres</span>
         </nav>
 
-        <header className="max-w-3xl space-y-2 border-b border-[#E8EDF3] pb-6">
-          <h1 className="text-3xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
+        <header className="max-w-3xl space-y-2 border-b border-[#E8EDF3] pb-5 sm:pb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
             Live Radio Stations by Genre
           </h1>
           <p className="text-sm leading-relaxed text-[#8490A0]">
@@ -124,7 +124,7 @@ export function GenresPage() {
     .filter((g): g is NonNullable<typeof g> => Boolean(g));
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#8490A0]">
         <Link to="/" className="hover:text-[#171B26]">Home</Link>
         <ChevronRight className="h-3.5 w-3.5" />
@@ -133,8 +133,8 @@ export function GenresPage() {
         <span className="font-medium text-[#171B26]">{activeGenre.name}</span>
       </nav>
 
-      <header className="max-w-3xl space-y-2 border-b border-[#E8EDF3] pb-6">
-        <h1 className="text-3xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
+      <header className="max-w-3xl space-y-2 border-b border-[#E8EDF3] pb-5 sm:pb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
           {activeGenre.headline}
         </h1>
         <p className="text-sm leading-relaxed text-[#4B5563]">{activeGenre.intro}</p>

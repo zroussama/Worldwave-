@@ -28,7 +28,7 @@ export function Navbar() {
 
   return (
     <header className="glass-nav safe-top-pad sticky top-0 z-40">
-      <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-3 px-3.5 sm:h-16 sm:gap-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2.5 px-3 sm:h-16 sm:gap-6 sm:px-6 lg:px-8">
         {/* Brand wordmark */}
         <NavLink
           to="/"
@@ -78,10 +78,10 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Global station search — flexible on narrow phones */}
+        {/* Global station search — flexible on narrow phones, 16px font prevents iOS zoom */}
         <form
           onSubmit={handleQuickSearch}
-          className="relative min-w-0 max-w-[210px] flex-1 sm:w-56 sm:flex-none lg:w-60"
+          className="relative min-w-0 max-w-[220px] flex-1 sm:w-56 sm:flex-none lg:w-60"
         >
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8490A0]" />
           <input
@@ -90,15 +90,15 @@ export function Navbar() {
             onChange={(e) => setQuickQuery(e.target.value)}
             placeholder="Search radio…"
             aria-label="Search radio stations"
-            className="glass-input h-9 w-full rounded-full pl-9 pr-3 text-[13px] placeholder:text-[#8490A0] sm:text-sm"
+            className="glass-input h-10 w-full rounded-full pl-9 pr-3 text-base placeholder:text-[#8490A0] sm:h-9 sm:text-sm"
           />
         </form>
       </div>
 
-      {/* Tablet & Mobile horizontal pill navigation with generous tap targets */}
+      {/* Tablet & Mobile horizontal pill navigation with snap scroll & generous tap targets */}
       <nav
         aria-label="Mobile navigation"
-        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-[#E8EDF3]/80 bg-white/82 px-3 py-2 lg:hidden sm:justify-center sm:px-6"
+        className="no-scrollbar flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto border-t border-[#E8EDF3]/80 bg-white/86 px-3 py-2 sm:justify-center sm:px-6 lg:hidden"
       >
         {NAV_ITEMS.map(({ to, label }) => (
           <NavLink
@@ -106,10 +106,10 @@ export function Navbar() {
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-all ${
+              `inline-flex min-h-[38px] shrink-0 snap-start items-center whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-all sm:min-h-[34px] ${
                 isActive
                   ? 'bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.24)]'
-                  : 'text-[#8490A0] hover:bg-[#F1F5F9] hover:text-[#171B26]'
+                  : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#171B26]'
               }`
             }
           >

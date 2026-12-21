@@ -8,20 +8,20 @@ export function GuidesPage() {
 
   if (!slug) {
     return (
-      <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#8490A0]">
           <Link to="/" className="hover:text-[#171B26]">Home</Link>
           <ChevronRight className="h-3.5 w-3.5" />
           <span className="font-medium text-[#171B26]">Guides</span>
         </nav>
 
-        <header className="max-w-3xl space-y-2 border-b border-[#E8EDF3] pb-6">
-          <h1 className="text-3xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
+        <header className="max-w-3xl space-y-2 border-b border-[#E8EDF3] pb-5 sm:pb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
             Global Radio Guides
           </h1>
           <p className="text-sm leading-relaxed text-[#8490A0]">
             Original practical guides on discovering live international broadcasts, exploring radio
-            culture across countries, and understanding how WorldWave’s 3D radio globe works.
+            culture across countries, and understanding how WorldWave’s interactive dotted globe works.
           </p>
         </header>
 
@@ -73,7 +73,7 @@ export function GuidesPage() {
   }
 
   return (
-    <article className="mx-auto max-w-3xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+    <article className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#8490A0]">
         <Link to="/" className="hover:text-[#171B26]">Home</Link>
         <ChevronRight className="h-3.5 w-3.5" />
@@ -82,11 +82,11 @@ export function GuidesPage() {
         <span className="truncate font-medium text-[#171B26]">{article.title}</span>
       </nav>
 
-      <header className="space-y-3 border-b border-[#E8EDF3] pb-6">
+      <header className="space-y-3 border-b border-[#E8EDF3] pb-5 sm:pb-6">
         <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
           {article.category} · {article.readingTime}
         </p>
-        <h1 className="text-3xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
+        <h1 className="text-2xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
           {article.title}
         </h1>
         <p className="text-base leading-relaxed text-[#4B5563]">{article.summary}</p>

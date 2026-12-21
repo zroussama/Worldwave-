@@ -96,7 +96,7 @@ export function StationCard({
         <button
           type="button"
           onClick={() => onPlay(station)}
-          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
             isCurrent && isPlaying
               ? 'bg-blue-600 text-white shadow-[0_6px_18px_rgba(37,99,235,0.3)] hover:bg-blue-700'
               : 'bg-[#171B26] text-white hover:bg-blue-600'

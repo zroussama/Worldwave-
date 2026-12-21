@@ -214,7 +214,7 @@ export function SiteFooter() {
         {!isInstalledEnv && (
           <section
             aria-label="Download WorldWave APK for Android"
-            className="relative mb-5 overflow-hidden rounded-[28px] border border-white/95 bg-gradient-to-br from-white via-[#F6F9FF] to-[#EFF4FF] p-6 shadow-[0_24px_64px_rgba(37,99,235,0.09),0_4px_18px_rgba(23,27,38,0.04),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:p-8 lg:p-10"
+            className="relative mb-5 overflow-hidden rounded-[24px] border border-white/95 bg-gradient-to-br from-white via-[#F6F9FF] to-[#EFF4FF] p-5 shadow-[0_24px_64px_rgba(37,99,235,0.09),0_4px_18px_rgba(23,27,38,0.04),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:rounded-[28px] sm:p-8 lg:p-10"
           >
             {/* Soft ambient light accents */}
             <div
@@ -284,14 +284,14 @@ export function SiteFooter() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
                   {apkDownloadUrl ? (
                     <a
                       href={apkDownloadUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => markApkDownloaded()}
-                      className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-7 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98]"
+                      className="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-6 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98] sm:w-auto sm:px-7"
                     >
                       <Download className="h-4 w-4 transition-transform group-hover:translate-y-0.5" />
                       <span>Download APK Free</span>
@@ -301,7 +301,7 @@ export function SiteFooter() {
                       href={GITHUB_RELEASES_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-7 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98]"
+                      className="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-6 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98] sm:w-auto sm:px-7"
                     >
                       <AndroidLogoIcon className="h-4 w-4" />
                       <span>Download Android APK</span>
@@ -313,7 +313,7 @@ export function SiteFooter() {
                     <button
                       type="button"
                       onClick={() => void handleFooterInstall()}
-                      className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#DCE5F0] bg-white/90 px-5 text-sm font-semibold text-[#171B26] shadow-xs transition-all hover:border-blue-400/50 hover:bg-white active:scale-[0.98]"
+                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#DCE5F0] bg-white/90 px-5 text-sm font-semibold text-[#171B26] shadow-xs transition-all hover:border-blue-400/50 hover:bg-white active:scale-[0.98] sm:w-auto"
                     >
                       <Smartphone className="h-4 w-4 text-blue-600" />
                       <span>Install App</span>
@@ -451,7 +451,7 @@ export function SiteFooter() {
           onClick={() => setReportOpen(false)}
         >
           <div
-            className="ww-cta-enter relative w-full max-w-md rounded-[28px] border border-white/95 bg-white/95 p-6 shadow-[0_28px_80px_rgba(23,27,38,0.22)] backdrop-blur-3xl sm:p-7"
+            className="ww-cta-enter relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[28px] border border-white/95 bg-white/95 p-5 shadow-[0_28px_80px_rgba(23,27,38,0.22)] backdrop-blur-3xl sm:p-7"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -502,7 +502,7 @@ export function SiteFooter() {
                     id="ww-report-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ReportCategory)}
-                    className="glass-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
+                    className="glass-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-base sm:text-sm"
                   >
                     {CATEGORY_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -531,7 +531,7 @@ export function SiteFooter() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Describe the broken stream, wrong country metadata, or error you noticed…"
-                    className="glass-input mt-1.5 w-full resize-none rounded-xl px-3.5 py-2.5 text-sm placeholder:text-[#8490A0]"
+                    className="glass-input mt-1.5 w-full resize-none rounded-xl px-3.5 py-2.5 text-base placeholder:text-[#8490A0] sm:text-sm"
                   />
                 </div>
 

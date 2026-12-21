@@ -160,9 +160,9 @@ export function AndroidDownloadBanner() {
     <>
       <aside
         aria-label="Download WorldWave for Android"
-        className={`pointer-events-none fixed left-3 right-3 z-40 mx-auto max-w-7xl transition-all duration-300 sm:left-6 sm:right-6 ${bottomOffsetClass}`}
+        className={`pointer-events-none fixed left-2.5 right-2.5 z-40 mx-auto max-w-7xl transition-all duration-300 sm:left-6 sm:right-6 ${bottomOffsetClass}`}
       >
-        <div className="ww-cta-enter pointer-events-auto ml-auto flex max-w-xl items-center justify-between gap-2.5 rounded-[22px] border border-white/95 bg-white/86 p-2.5 pl-3 shadow-[0_20px_54px_rgba(23,27,38,0.12),0_4px_14px_rgba(23,27,38,0.05),inset_0_1px_0_rgba(255,255,255,0.94)] backdrop-blur-2xl sm:gap-4 sm:p-3 sm:pl-3.5">
+        <div className="ww-cta-enter pointer-events-auto ml-auto flex max-w-xl items-center justify-between gap-2 rounded-[20px] border border-white/95 bg-white/88 p-2 pl-2.5 shadow-[0_20px_54px_rgba(23,27,38,0.12),0_4px_14px_rgba(23,27,38,0.05),inset_0_1px_0_rgba(255,255,255,0.94)] backdrop-blur-2xl sm:gap-4 sm:rounded-[22px] sm:p-3 sm:pl-3.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
             <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[13px] border border-[#E8EDF3] bg-white shadow-[0_6px_18px_rgba(23,27,38,0.08)] sm:h-12 sm:w-12 sm:rounded-[14px]">
               <img
@@ -240,7 +240,7 @@ export function AndroidDownloadBanner() {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="ww-cta-enter relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/95 bg-white/94 p-6 shadow-[0_28px_80px_rgba(23,27,38,0.22),0_4px_16px_rgba(23,27,38,0.06)] backdrop-blur-3xl sm:p-7"
+            className="ww-cta-enter relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[28px] border border-white/95 bg-white/95 p-5 shadow-[0_28px_80px_rgba(23,27,38,0.22),0_4px_16px_rgba(23,27,38,0.06)] backdrop-blur-3xl sm:p-7"
             onClick={(e) => e.stopPropagation()}
           >
             <button

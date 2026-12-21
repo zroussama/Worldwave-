@@ -62,11 +62,11 @@ export function CountriesPage() {
   }, [allGroups, selectedContinent]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E8EDF3] pb-6 sm:flex-row sm:items-end">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E8EDF3] pb-5 sm:flex-row sm:items-end sm:pb-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#171B26]">Countries by Continent</h1>
-          <p className="mt-1 text-sm text-[#8490A0] tabular-nums">
+          <h1 className="text-2xl font-bold tracking-tight text-[#171B26] sm:text-3xl">Countries by Continent</h1>
+          <p className="mt-1 text-xs text-[#8490A0] tabular-nums sm:text-sm">
             {countries.length} countries and territories organized across Africa, Europe, Asia, the Americas, and Oceania.
           </p>
         </div>
@@ -79,18 +79,18 @@ export function CountriesPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter country or region"
             aria-label="Filter countries"
-            className="glass-input w-full rounded-full py-2.5 pl-10 pr-4 text-sm placeholder:text-[#8490A0]"
+            className="glass-input w-full rounded-full py-2.5 pl-10 pr-4 text-base placeholder:text-[#8490A0] sm:text-sm"
           />
         </div>
       </div>
 
-      {/* Continent filter tabs */}
+      {/* Continent filter tabs — single swipeable row on mobile */}
       {!loading && allGroups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           <button
             type="button"
             onClick={() => setSelectedContinent('All')}
-            className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-all ${
+            className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-all sm:min-h-[34px] ${
               selectedContinent === 'All'
                 ? 'border-[#171B26] bg-[#171B26] text-white shadow-sm'
                 : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#171B26] hover:border-blue-500/35 hover:bg-white'
@@ -103,7 +103,7 @@ export function CountriesPage() {
               key={group.continent}
               type="button"
               onClick={() => setSelectedContinent(group.continent)}
-              className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-all tabular-nums ${
+              className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-all tabular-nums sm:min-h-[34px] ${
                 selectedContinent === group.continent
                   ? 'border-blue-600 bg-blue-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.22)]'
                   : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#171B26] hover:border-blue-500/35 hover:bg-white'
@@ -147,7 +147,7 @@ export function CountriesPage() {
                 </p>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {group.countries.map((country) => {
                   const { region } = getCountryRegion(country.iso3166_1);
                   const slugOrCode = getFeaturedCountryByIso(country.iso3166_1)?.slug ?? country.iso3166_1;

@@ -11,7 +11,7 @@ import { StationCard } from '../components/stations/StationCard.tsx';
 import { CountryFlag } from '../components/ui/CountryFlag.tsx';
 import type { CountrySummary, GeoStationMarker, Station } from '../types/radio.ts';
 
-const EarthGlobe = lazy(() => import('../components/globe/EarthGlobe.tsx'));
+const WireframeDottedGlobe = lazy(() => import('../components/ui/wireframe-dotted-globe.tsx'));
 
 export function ExplorePage() {
   const [searchParams] = useSearchParams();
@@ -37,7 +37,6 @@ export function ExplorePage() {
   const [loadingCountryStations, setLoadingCountryStations] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dayNightMode, setDayNightMode] = useState<'realtime' | 'studio'>('studio');
-  const [globeViewMode, setGlobeViewMode] = useState<'dotted' | '3d'>('3d');
   const [coordFilter, setCoordFilter] = useState<'all' | 'geocoded'>('all');
 
   const cardsSectionRef = useRef<HTMLElement | null>(null);
@@ -198,7 +197,7 @@ export function ExplorePage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#171B26] sm:text-3xl">
-            Explore Interactive Earth
+            Explore Radio Globe
           </h1>
           <p className="mt-1 text-xs text-[#8490A0] tabular-nums sm:text-sm">
             {loadingMarkers
@@ -207,33 +206,8 @@ export function ExplorePage() {
           </p>
         </div>
 
-        {/* View & lighting controls */}
+        {/* Lighting controls for the dotted globe */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-1 items-center gap-1 rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-1 shadow-sm sm:flex-none">
-            <button
-              type="button"
-              onClick={() => setGlobeViewMode('3d')}
-              className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:flex-none sm:px-3.5 sm:py-1.5 ${
-                globeViewMode === '3d'
-                  ? 'bg-white text-[#171B26] shadow-sm'
-                  : 'text-[#8490A0] hover:text-[#171B26]'
-              }`}
-            >
-              3D Earth
-            </button>
-            <button
-              type="button"
-              onClick={() => setGlobeViewMode('dotted')}
-              className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:flex-none sm:px-3.5 sm:py-1.5 ${
-                globeViewMode === 'dotted'
-                  ? 'bg-white text-[#171B26] shadow-sm'
-                  : 'text-[#8490A0] hover:text-[#171B26]'
-              }`}
-            >
-              Dotted Globe
-            </button>
-          </div>
-
           <div className="flex flex-1 items-center gap-1 rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-1 shadow-sm sm:flex-none">
             <button
               type="button"
@@ -273,23 +247,22 @@ export function ExplorePage() {
       )}
 
       <div className="grid items-stretch gap-5 lg:grid-cols-12">
-        {/* Globe Viewport floating on white — comfortable height on mobile */}
-        <div className="h-[380px] sm:h-[520px] lg:col-span-8 lg:h-[640px]">
+        {/* Dotted Globe Viewport floating on white — comfortable height on all phone sizes */}
+        <div className="h-[340px] min-[400px]:h-[390px] sm:h-[520px] lg:col-span-8 lg:h-[640px]">
           <Suspense
             fallback={
               <div className="flex h-full w-full flex-col items-center justify-center rounded-[28px] border border-[#E8EDF3] bg-[#F8FAFC] text-sm text-[#8490A0]">
                 <Loader2 className="mb-2 h-6 w-6 animate-spin text-blue-600" />
-                Loading interactive Earth…
+                Loading interactive dotted globe…
               </div>
             }
           >
-            <EarthGlobe
+            <WireframeDottedGlobe
               markers={markers}
               countryCounts={countryCounts}
               selectedCountryCode={selectedCountryCode}
               activeStationUuid={player.currentStation?.stationuuid ?? null}
               dayNightMode={dayNightMode}
-              viewMode={globeViewMode}
               onSelectCountry={handleSelectCountry}
               onSelectStation={handleSelectMarker}
             />
@@ -297,7 +270,7 @@ export function ExplorePage() {
         </div>
 
         {/* White Glass Country Picker & Station Card Inspector */}
-        <aside className="glass-panel flex h-[520px] flex-col rounded-[28px] p-4 lg:col-span-4 lg:h-[640px]">
+        <aside className="glass-panel flex h-[460px] flex-col rounded-[24px] p-3.5 sm:h-[520px] sm:rounded-[28px] sm:p-4 lg:col-span-4 lg:h-[640px]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8490A0]" />
             <input
@@ -306,7 +279,7 @@ export function ExplorePage() {
               onChange={(e) => setCountrySearch(e.target.value)}
               placeholder="Find a country..."
               aria-label="Search country on globe"
-              className="glass-input w-full rounded-2xl py-2.5 pl-10 pr-3 text-sm placeholder:text-[#8490A0]"
+              className="glass-input w-full rounded-2xl py-2.5 pl-10 pr-3 text-base placeholder:text-[#8490A0] sm:text-sm"
             />
           </div>
 
@@ -510,7 +483,7 @@ export function ExplorePage() {
                 onChange={(e) => setStationNameFilter(e.target.value)}
                 placeholder={`Search in ${selectedCountryName ?? selectedCountryCode}...`}
                 aria-label="Filter stations in selected country"
-                className="glass-input w-full rounded-full py-2.5 pl-10 pr-4 text-sm placeholder:text-[#8490A0]"
+                className="glass-input w-full rounded-full py-2.5 pl-10 pr-4 text-base placeholder:text-[#8490A0] sm:text-sm"
               />
             </div>
           </div>

@@ -170,7 +170,7 @@ export function CountryDetailPage() {
   const displayName = countryInfo?.name ?? featured?.name ?? isoCode;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
       {/* Accessible Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#8490A0]">
         <Link to="/" className="hover:text-[#171B26]">Home</Link>
@@ -181,12 +181,12 @@ export function CountryDetailPage() {
       </nav>
 
       {/* Country Hero Header */}
-      <div className="flex flex-col justify-between gap-6 border-b border-[#E8EDF3] pb-7 lg:flex-row lg:items-end">
+      <div className="flex flex-col justify-between gap-5 border-b border-[#E8EDF3] pb-6 sm:gap-6 sm:pb-7 lg:flex-row lg:items-end">
         <div className="max-w-3xl space-y-3">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3.5 sm:gap-4">
             <CountryFlag code={isoCode} label={displayName} size="lg" />
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold tracking-tight text-[#171B26] sm:text-4xl">
                 Radio Stations in {displayName}
               </h1>
               <p className="mt-1 text-sm text-[#8490A0] tabular-nums">
@@ -207,16 +207,16 @@ export function CountryDetailPage() {
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Link
               to={`/explore?country=${encodeURIComponent(isoCode)}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(37,99,235,0.28)] transition-all hover:bg-blue-700"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(37,99,235,0.28)] transition-all hover:bg-blue-700 sm:min-h-0 sm:w-auto sm:py-2"
             >
               <Globe2 className="h-3.5 w-3.5" />
-              View on 3D Radio Globe
+              View on Radio Globe
             </Link>
             {discoveredLanguages.map((lang) => (
               <Link
                 key={lang}
                 to={`/?q=${encodeURIComponent(lang)}`}
-                className="rounded-full border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-medium text-[#171B26] hover:border-blue-500/35 hover:bg-white"
+                className="inline-flex min-h-[36px] items-center rounded-full border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-medium text-[#171B26] hover:border-blue-500/35 hover:bg-white sm:min-h-0"
               >
                 {lang}
               </Link>
@@ -232,22 +232,22 @@ export function CountryDetailPage() {
             onChange={(e) => setNameFilter(e.target.value)}
             placeholder={`Search ${displayName} stations`}
             aria-label={`Filter stations in ${displayName}`}
-            className="glass-input w-full rounded-full py-2.5 pl-10 pr-4 text-sm placeholder:text-[#8490A0]"
+            className="glass-input w-full rounded-full py-2.5 pl-10 pr-4 text-base placeholder:text-[#8490A0] sm:text-sm"
           />
         </div>
       </div>
 
       {/* Real Genre Tags from fetched stations */}
       {discoveredTags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#8490A0]">
-            Genres heard in {displayName}:
+        <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+          <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-[#8490A0]">
+            Genres:
           </span>
           {discoveredTags.map((tag) => (
             <Link
               key={tag}
               to={`/?q=${encodeURIComponent(tag)}`}
-              className="rounded-xl border border-[#E8EDF3] bg-white/85 px-2.5 py-1 text-xs font-medium text-[#171B26] transition-colors hover:border-blue-500/35 hover:text-blue-600"
+              className="inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-xl border border-[#E8EDF3] bg-white/85 px-3 py-1 text-xs font-medium text-[#171B26] transition-colors hover:border-blue-500/35 hover:text-blue-600 sm:min-h-0"
             >
               {tag}
             </Link>
