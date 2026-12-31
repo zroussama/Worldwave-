@@ -62,7 +62,7 @@ Most online radio apps haven't evolved in a decade: cluttered ad banners, broken
 - **Built to scale economically:** Audio streams connect directly from broadcasters to listeners while our API layer sits behind a **5-layer caching pipeline** — serving huge traffic spikes without exploding infrastructure bills.
 - **Web + Mobile from one codebase:** Runs live on the web and ships as a native **Capacitor 7 Android app** (`com.worldwave.radio`).
 
-> **[Launch the Live Demo → https://worldwavefm.netlify.app](https://worldwavefm.netlify.app)**
+> **[Launch the Live Demo → https://wwafm.netlify.app](https://wwafm.netlify.app/)**
 
 ---
 
