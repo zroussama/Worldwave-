@@ -284,48 +284,50 @@ export function SiteFooter() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-                  {apkDownloadUrl ? (
-                    <a
-                      href={apkDownloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => markApkDownloaded()}
-                      className="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-6 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98] sm:w-auto sm:px-7"
-                    >
-                      <Download className="h-4 w-4 transition-transform group-hover:translate-y-0.5" />
-                      <span>Download APK Free</span>
-                    </a>
-                  ) : (
-                    <a
-                      href={GITHUB_RELEASES_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-6 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98] sm:w-auto sm:px-7"
-                    >
-                      <AndroidLogoIcon className="h-4 w-4" />
-                      <span>Download Android APK</span>
-                      <ExternalLink className="h-3.5 w-3.5 opacity-80 transition-transform group-hover:translate-x-0.5" />
-                    </a>
-                  )}
+                <div className="flex flex-col gap-2 lg:items-end">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
+                    {apkDownloadUrl ? (
+                      <a
+                        href={apkDownloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => markApkDownloaded()}
+                        className="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-6 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98] sm:w-auto sm:px-7"
+                      >
+                        <Download className="h-4 w-4 transition-transform group-hover:translate-y-0.5" />
+                        <span>Download APK Free</span>
+                      </a>
+                    ) : (
+                      <a
+                        href={GITHUB_RELEASES_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-600 to-sky-500 px-6 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(37,99,235,0.34)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(37,99,235,0.42)] active:translate-y-0 active:scale-[0.98] sm:w-auto sm:px-7"
+                      >
+                        <AndroidLogoIcon className="h-4 w-4" />
+                        <span>Download Android APK</span>
+                        <ExternalLink className="h-3.5 w-3.5 opacity-80 transition-transform group-hover:translate-x-0.5" />
+                      </a>
+                    )}
 
-                  {installPrompt && (
-                    <button
-                      type="button"
-                      onClick={() => void handleFooterInstall()}
-                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#DCE5F0] bg-white/90 px-5 text-sm font-semibold text-[#171B26] shadow-xs transition-all hover:border-blue-400/50 hover:bg-white active:scale-[0.98] sm:w-auto"
-                    >
-                      <Smartphone className="h-4 w-4 text-blue-600" />
-                      <span>Install App</span>
-                    </button>
-                  )}
+                    {installPrompt && (
+                      <button
+                        type="button"
+                        onClick={() => void handleFooterInstall()}
+                        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#DCE5F0] bg-white/90 px-5 text-sm font-semibold text-[#171B26] shadow-xs transition-all hover:border-blue-400/50 hover:bg-white active:scale-[0.98] sm:w-auto"
+                      >
+                        <Smartphone className="h-4 w-4 text-blue-600" />
+                        <span>Install App</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="text-[11px] text-[#8490A0] lg:text-right">
+                    {apkDownloadUrl
+                      ? 'Direct HTTPS download · Safe & free'
+                      : 'Signed Android releases · Free forever'}
+                  </p>
                 </div>
-
-                <p className="text-[11px] text-[#8490A0] lg:text-right">
-                  {apkDownloadUrl
-                    ? 'Direct HTTPS download · Safe & free'
-                    : 'Signed Android releases · Free forever'}
-                </p>
               </div>
             </div>
           </section>
